@@ -1,12 +1,11 @@
-import { addDays, differenceInCalendarDays, format, startOfDay } from 'date-fns';
+import { format, startOfDay } from 'date-fns';
+import { calendarDates } from './calendarDates.js';
 import { isCount } from './datahelpers.js';
 
 export function seasonCoverage(data, date) {
     const season = getMonitoringSeason(date);
-    const expectedDays = differenceInCalendarDays(season.through, season.start) + 1;
-    const dates = Array.from({ length: expectedDays }, (_, i) =>
-        format(addDays(season.start, i), 'yyyy-MM-dd'),
-    );
+    const dates = calendarDates(season.start, season.through);
+    const expectedDays = dates.length;
     const available = dates.filter((day) => isCount(data?.[day]));
     return {
         ...season,
