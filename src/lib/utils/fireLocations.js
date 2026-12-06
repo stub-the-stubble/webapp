@@ -24,10 +24,12 @@ export function selectedLocationDates(start, end, range) {
 
 export function locationViewDates(period, latestDate, istDate) {
     if (period === 'latest') return latestDate ? [latestDate] : [];
-    // Calendar-day options stay literal. Longer windows end at the most recent
-    // report and always display that date range beside the location count.
+    // Rolling windows end at the latest report. A season follows the reporting
+    // calendar so unpublished trailing days stay visible in coverage.
     const anchor =
-        latestDate && !['today', 'yesterday'].includes(period) ? parseISO(latestDate) : istDate;
+        latestDate && !['today', 'yesterday', 'season'].includes(period)
+            ? parseISO(latestDate)
+            : istDate;
     return locationDates(period, anchor);
 }
 

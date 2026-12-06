@@ -4,7 +4,7 @@ import { latestReportedDate, summaryPeriods } from '../src/lib/utils/dashboardSu
 import { loadFireData } from '../src/lib/utils/loadFireData.js';
 import { locationViewDates } from '../src/lib/utils/fireLocations.js';
 
-test('map windows end on the report date while Today and Yesterday stay literal', () => {
+test('rolling maps end on the report date while calendar days and seasons stay literal', () => {
     const now = new Date(2026, 10, 17);
     assert.deepEqual(locationViewDates('latest', '2026-11-15', now), ['2026-11-15']);
     assert.deepEqual(locationViewDates('latest', undefined, now), []);
@@ -14,7 +14,7 @@ test('map windows end on the report date while Today and Yesterday stay literal'
     assert.equal(week.length, 7);
     assert.equal(week[0], '2026-11-09');
     assert.equal(week.at(-1), '2026-11-15');
-    assert.equal(locationViewDates('season', '2026-11-15', now).length, 62);
+    assert.equal(locationViewDates('season', '2026-11-15', now).length, 64);
 });
 
 const history = (dates) => ({ total: { dates }, districts: { A: { dates } } });
@@ -42,7 +42,7 @@ test('cards follow the selected date, retaining missing reports and real zeros',
     );
     assert.deepEqual(
         summaryPeriods(dates, new Date(2026, 8, 17)).map((p) => p.value),
-        [null, 7, null, null],
+        [null, 7, null, 7],
     );
     assert.deepEqual(summaryPeriods(dates, null), []);
 });
