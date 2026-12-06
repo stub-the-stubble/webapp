@@ -1,6 +1,7 @@
 <script>
     import { onMount } from 'svelte';
     import { firePopupHtml } from '$lib/utils/firePresentation.js';
+    import { renderMarkerBatches } from '$lib/utils/markerBatches.js';
     import 'leaflet/dist/leaflet.css';
     import 'leaflet.markercluster/dist/MarkerCluster.css';
     import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
@@ -18,6 +19,10 @@
     let mapElement,
         map,
         markers,
+        MarkerClusterGroup,
+        renderRequest,
+        rendering = false,
+        renderedCount = 0,
         L,
         icon,
         ready = false,
@@ -31,8 +36,10 @@
             viewportObserver;
         async function initialize() {
             try {
-                L = await import('leaflet');
-                const cluster = await import('leaflet.markercluster/dist/leaflet.markercluster.js');
+                const runtime = await import('$lib/utils/leafletRuntime.js');
+                L = runtime.L;
+                const cluster = runtime.cluster;
+                MarkerClusterGroup = cluster.MarkerClusterGroup;
                 if (disposed) return;
                 map = L.map(mapElement, {
                     preferCanvas: true,
@@ -87,10 +94,6 @@
                     iconAnchor: [15, 15],
                     popupAnchor: [0, -15],
                 });
-                // Synchronous marker updates avoid a cancelled selection's chunked
-                // queue adding obsolete markers after the next selection has loaded.
-                markers = new cluster.MarkerClusterGroup({ showCoverageOnHover: false });
-                map.addLayer(markers);
                 // Keep the whole state visible across responsive layout changes.
                 // Once someone explores a field, resizing preserves that view.
                 map.on('dragstart', () => (stateView = false));
@@ -123,19 +126,35 @@
         } else initialize();
         return () => {
             disposed = true;
+            renderRequest?.abort();
             ready = false;
             observer?.disconnect();
             viewportObserver?.disconnect();
             map?.remove();
         };
     });
-    $: if (ready && locations_data) {
-        markers.clearLayers();
-        markers.addLayers(
-            locations_data.map((point) =>
-                L.marker([point.lat, point.lon], { icon }).bindPopup(firePopupHtml(point)),
-            ),
-        );
+    $: if (ready && locations_data) renderLocations(locations_data);
+
+    async function renderLocations(points) {
+        renderRequest?.abort();
+        const current = new AbortController();
+        renderRequest = current;
+        if (markers) map.removeLayer(markers);
+        const group = new MarkerClusterGroup({ showCoverageOnHover: false, animate: false });
+        markers = group;
+        map.addLayer(group);
+        renderedCount = 0;
+        rendering = points.length > 0;
+        await renderMarkerBatches(points, {
+            signal: current.signal,
+            makeMarker: (point) =>
+                L.marker([point.lat, point.lon], { icon }).bindPopup(() => firePopupHtml(point)),
+            addLayers: (batch) => group.addLayers(batch),
+            onProgress: (count) => {
+                renderedCount = count;
+            },
+        });
+        if (renderRequest === current && !current.signal.aborted) rendering = false;
         // Observations never change the initial statewide view or a user's zoom.
     }
 </script>
@@ -144,7 +163,15 @@
 {#if tileError}<p role="status" class="mb-2 text-sm text-grey">
         Some satellite tiles could not load.
     </p>{/if}
-<div class="relative">
+<div class="relative" aria-busy={rendering}>
+    {#if rendering}
+        <p
+            role="status"
+            class="absolute bottom-6 left-3 z-[1000] rounded bg-white px-2 py-1 text-xs shadow"
+        >
+            Drawing fires: {renderedCount.toLocaleString()} of {locations_data.length.toLocaleString()}
+        </p>
+    {/if}
     <button
         type="button"
         class="absolute top-3 right-3 z-[1000] rounded bg-white px-3 py-2 text-sm shadow disabled:opacity-50"

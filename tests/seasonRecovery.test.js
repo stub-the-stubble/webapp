@@ -5,6 +5,7 @@ import { seasonCoverage } from '../src/lib/utils/season.js';
 import { summaryPeriods } from '../src/lib/utils/dashboardSummary.js';
 import { locationViewDates } from '../src/lib/utils/fireLocations.js';
 import { loadSeasonLocations, validateSeasonPayload } from '../src/lib/utils/seasonLocations.js';
+import { createLocationCache } from '../src/lib/utils/locationCache.js';
 
 const today = parseISO('2026-12-06');
 const dates = locationViewDates('season', '2026-11-26', today);
@@ -138,4 +139,46 @@ test('failed season downloads never burst into daily requests and cancellation i
         name: 'AbortError',
     });
     assert.equal(calls, 1);
+});
+
+test('both complete seasons stay cached, but expire and reject corrected totals', async () => {
+    let clock = 0,
+        calls = 0;
+    const cache = createLocationCache({ now: () => clock, ttlMs: 100 });
+    const totals = { ...history, ...Object.fromEntries(dates.slice(73).map((day) => [day, 0])) };
+    const load = (state) =>
+        loadSeasonLocations(
+            async () => {
+                calls++;
+                const data = makePayload(state);
+                for (const day of dates.slice(73))
+                    data.days[day] = structuredClone(data.days[dates[0]]);
+                data.coverage = {
+                    reported_days: 77,
+                    expected_days: 77,
+                    through: dates.at(-1),
+                    missing_dates: [],
+                };
+                return Response.json(data);
+            },
+            state,
+            dates,
+            new AbortController().signal,
+            cache,
+            { totals },
+        );
+    for (const state of ['PB', 'HR', 'PB', 'HR']) {
+        const result = await load(state);
+        assert.equal(result.availableDays, 77);
+        assert.equal(result.locations.length, 72);
+        assert.deepEqual(result.missing, []);
+    }
+    assert.equal(calls, 2);
+    assert.equal(cache.size, 154);
+    clock = 101;
+    await load('PB');
+    assert.equal(calls, 3);
+    totals[dates[0]] = 1;
+    assert.deepEqual((await load('PB')).missing, [dates[0]]);
+    assert.equal(calls, 4);
 });

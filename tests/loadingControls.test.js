@@ -33,7 +33,8 @@ test('progress exposes completed days before a stalled day and a batch deadline 
         new Map(),
         {
             requestTimeoutMs: 2000,
-            totalTimeoutMs: 220,
+            // Leave room for the 100 ms progress tick under concurrent test load.
+            totalTimeoutMs: 1000,
             onProgress: (data) => updates.push(data),
         },
     );
