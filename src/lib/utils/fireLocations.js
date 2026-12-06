@@ -11,6 +11,14 @@ import { getMonitoringSeason } from './season.js';
 import { validPayload } from './loadFireData.js';
 import { getDateIST } from './datetime.js';
 
+export function defaultLocationPeriod(istDate, dashboardPreset = 'latest') {
+    // Explicit dashboard dates still control the map. Only the default Latest
+    // reported view switches to the last season after its inclusive end date.
+    return dashboardPreset === 'latest' && !getMonitoringSeason(istDate).active
+        ? 'season'
+        : 'selected';
+}
+
 export function selectedLocationDates(start, end, range) {
     if (start == null) return [];
     const through = range ? end : start;
