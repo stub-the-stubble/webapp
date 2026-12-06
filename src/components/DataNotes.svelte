@@ -2,8 +2,14 @@
     <summary class="cursor-pointer w-fit hover:text-brown">Data notes</summary>
     <div class="mt-3 max-w-prose space-y-3 leading-relaxed">
         <p>
-            Counts follow the dates shown. A dash means a period has missing reports; zero means no
-            fires were reported. Grey districts have no reported count for the selection.
+            Counts follow the dates shown. A dash or "No report" means data is missing or could not
+            be loaded. "0 fires" means the available reports recorded no fires. Missing reports are
+            never counted as zero. Grey districts have no reported count for the selection.
+        </p>
+        <p>
+            After a reporting season ends, fire-location maps default to that season's available
+            observations. Daily views remain available in the map menu and date picker. An
+            out-of-season date with no report does not establish that no burning occurred.
         </p>
         <p>
             The 2026 paddy counts come from <a
