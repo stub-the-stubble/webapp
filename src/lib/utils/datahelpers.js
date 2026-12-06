@@ -1,4 +1,5 @@
-import { addDays, differenceInCalendarDays, format, parseISO, startOfDay, subDays } from 'date-fns';
+import { addDays, format, parseISO, startOfDay, subDays } from 'date-fns';
+import { calendarDates } from './calendarDates.js';
 import { getDateIST } from './datetime.js';
 
 export function isCount(value) {
@@ -59,11 +60,11 @@ export function periodTotal(data, start, end = start) {
     // A total is meaningful only when every inclusive calendar day is present.
     // Returning null keeps missing observations distinct from a measured zero.
     if (!data || start == null || end == null) return null;
-    const days = differenceInCalendarDays(end, start) + 1;
-    if (!Number.isFinite(days) || days < 1) return null;
+    const days = calendarDates(start, end);
+    if (!days.length) return null;
     let total = 0;
-    for (let offset = 0; offset < days; offset++) {
-        const count = data[format(addDays(start, offset), 'yyyy-MM-dd')];
+    for (const day of days) {
+        const count = data[day];
         if (!isCount(count)) return null;
         total += count;
     }

@@ -3,7 +3,7 @@
     export let complete = true;
     import { scaleSequential } from 'd3-scale';
     import { interpolateReds } from 'd3-scale-chromatic';
-    import { map_paths } from '$lib/data/map_paths';
+    import { map_catalog } from '$lib/data/map_catalog.js';
     import { states } from '$lib/data/site_info.js';
     import { highlightedDate, isRangeMode, hoverOut } from '../stores';
     import { simpleKebab } from '../lib/utils/stringHelpers.js';
@@ -12,7 +12,7 @@
 
     let state_map, total, district_breakup, district_name, district_count;
     const state_code = states[state].code;
-    const { paths, bbox } = map_paths[state_code];
+    const { paths, bbox } = map_catalog[state_code];
     const color_scale = scaleSequential([0, 15], interpolateReds);
 
     // Declare every selection dependency here: Svelte cannot see store reads
@@ -99,17 +99,17 @@
                      the response leaves a tiny fragment when coverage is incomplete. -->
             {#each Object.entries(paths) as [district, path]}
                 {@const count = complete ? district_breakup?.[district] : null}
-                <path
+                <use
                     on:mouseenter={handleMouseMove}
                     on:click={handleClick}
                     class="hover:fill-brown transition-colors duration-150"
                     fill={isCount(count) ? color_scale(Math.log2(Math.max(count, 1))) : '#d1d5db'}
                     fill-rule="evenodd"
-                    d={path}
+                    href={path}
                     role="presentation"
                     data-district={district}
                     data-fire-count={isCount(count) ? count : 'null'}
-                    ><title>{district}: {isCount(count) ? count : 'Unavailable'}</title></path
+                    ><title>{district}: {isCount(count) ? count : 'Unavailable'}</title></use
                 >
             {/each}
         </g>

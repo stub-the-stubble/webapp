@@ -1,4 +1,5 @@
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
+import { getDateIST } from './datetime.js';
 import { getMonitoringSeason } from './season.js';
 import { selectedLocationDates, loadLocations, summarizeLocations } from './fireLocations.js';
 import { validPayload } from './loadFireData.js';
@@ -47,6 +48,21 @@ export async function loadSeasonLocations(fetcher, state, dates, signal, cache, 
     if (season.crop !== 'Paddy' || season.start.getFullYear() !== 2026)
         return loadLocations(fetcher, state, dates, signal, cache, options);
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+    const mutableFrom = format(subDays(getDateIST(), 1), 'yyyy-MM-dd');
+    const saved = dates.map((day) => cache?.get(`${state}/${day}`));
+    if (
+        saved.every(
+            (daily, index) =>
+                dates[index] < mutableFrom &&
+                daily?.source?.series === 'iari-creams-paddy-v1' &&
+                (!options.totals || options.totals[dates[index]] === daily.total) &&
+                daily.locations.every(
+                    (point) =>
+                        point.state === state && point.event_id.startsWith(dates[index] + ':'),
+                ),
+        )
+    )
+        return { ...summarizeLocations(saved, dates), timedOut: false };
     const controller = new AbortController();
     const cancel = () => controller.abort();
     signal.addEventListener('abort', cancel, { once: true });

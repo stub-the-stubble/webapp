@@ -1,7 +1,7 @@
 // Reuse completed downloads across state navigation, with finite memory and
 // freshness. Old days can be corrected by a backfill, so they also expire.
 export function createLocationCache({
-    maxEntries = 128,
+    maxEntries = 192,
     maxPoints = 100000,
     ttlMs = 300000,
     now = Date.now,
