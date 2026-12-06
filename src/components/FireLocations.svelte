@@ -7,8 +7,16 @@
         selectedLocationDates,
         loadLocations,
         summarizeLocations,
+        defaultLocationPeriod,
     } from '$lib/utils/fireLocations.js';
-    import { startDate, endDate, isRangeMode, calendarDay, fires_data } from '../stores.js';
+    import {
+        startDate,
+        endDate,
+        isRangeMode,
+        calendarDay,
+        datePreset,
+        fires_data,
+    } from '../stores.js';
     import { locationCache } from '$lib/utils/locationCache.js';
     import snapshot from '$lib/data/dashboardSnapshot.json';
     import { getMonitoringSeason } from '$lib/utils/season.js';
@@ -18,6 +26,7 @@
         dataPending = false,
         headingLevel = 'h2';
     let period = 'selected',
+        followsDefault = true,
         mounted = false,
         loading = false,
         result = null;
@@ -26,16 +35,19 @@
     // A response for the other state must not cancel this map's downloads.
     $: revision = $fires_data?.revisions?.[`${state_code}_historical`] ?? 0;
     let lastSelection;
-    $: selection = `${$startDate}/${$endDate}/${$isRangeMode}`;
+    $: selection = `${$startDate}/${$endDate}/${$isRangeMode}/${$datePreset}`;
     $: if (selection !== lastSelection) {
         lastSelection = selection;
-        period = 'selected';
+        followsDefault = true;
     }
+    $: defaultPeriod = defaultLocationPeriod(parseISO($calendarDay), $datePreset);
+    $: if (followsDefault) period = defaultPeriod;
     $: dates =
         period === 'selected'
             ? selectedLocationDates($startDate, $endDate, $isRangeMode)
             : locationViewDates(period, latestDate, parseISO($calendarDay));
     $: season = getMonitoringSeason(parseISO($calendarDay));
+    $: singleDaySeason = dates.length === 1 ? getMonitoringSeason(parseISO(dates[0])) : null;
     $: initialFiles = dates.map((date) => snapshot.locations[`${state_code}/${date}`]);
     $: initialLocations =
         initialFiles.length && initialFiles.every(Boolean)
@@ -54,11 +66,17 @@
         mounted = true;
     });
     onDestroy(() => request?.abort());
-    let lastRequestKey;
+    let lastRequestKey, lastLoadKey;
+    $: loadKey = JSON.stringify([state_code, period, dates, dates.map((day) => totals[day])]);
     $: requestKey = JSON.stringify([dates, state_code, revision, period]);
     $: if (mounted && requestKey !== lastRequestKey) {
+        // The initial history refresh often confirms the saved counts while the
+        // season file is still downloading. Let that identical request finish.
+        // Changed dates/counts still cancel it; later refreshes still revalidate.
+        const sameLoadInProgress = loading && loadKey === lastLoadKey;
         lastRequestKey = requestKey;
-        refresh(dates, state_code, initialLocations, totals, period);
+        lastLoadKey = loadKey;
+        if (!sameLoadInProgress) refresh(dates, state_code, initialLocations, totals, period);
     }
     async function refresh(requestedDates, state, savedLocations, reportedTotals, selectedPeriod) {
         request?.abort();
@@ -118,18 +136,27 @@
         <select
             aria-label={`${state_code} fire location period`}
             bind:value={period}
+            on:change={() => (followsDefault = false)}
             class="max-w-full rounded border border-light-brown bg-white px-3 py-2 text-sm"
         >
-            <option value="selected">Dashboard dates</option>
-            <option value="latest">Latest reported</option>
-            <option value="today">Today</option>
-            <option value="yesterday">Yesterday</option>
-            <option value="week">7 days</option>
-            <option value="month">Month</option>
-            <option value="thirty">30 days</option>
-            <option value="season">{season.crop} season</option>
+            <option value="selected" selected={period === 'selected'}>Dashboard dates</option>
+            <option value="latest" selected={period === 'latest'}>Latest reported</option>
+            <option value="today" selected={period === 'today'}>Today</option>
+            <option value="yesterday" selected={period === 'yesterday'}>Yesterday</option>
+            <option value="week" selected={period === 'week'}>7 days</option>
+            <option value="month" selected={period === 'month'}>Month</option>
+            <option value="thirty" selected={period === 'thirty'}>30 days</option>
+            <option value="season" selected={period === 'season'}
+                >{season.crop} season{season.active ? '' : ' (ended)'}</option
+            >
         </select>
     </div>
+    {#if period === 'season' && !season.active}
+        <p class="text-sm text-grey mb-3">
+            Reporting ended {format(season.end, 'd MMM yyyy')}. Showing this season's available fire
+            locations.
+        </p>
+    {/if}
     <div role="status" aria-live="polite" class="text-sm text-grey mb-3 min-h-[20px]">
         {#if result?.availableDays > 0}
             <span class="font-medium text-black"
@@ -141,11 +168,26 @@
                 · Loading {result.availableDays}/{dates.length} days…
             {:else}
                 · {result.availableDays} of {dates.length} reporting days available{/if}
-        {:else if loading || dataPending}Loading locations…
+        {:else if loading || dataPending || (!mounted && dates.length && !initialLocations)}Loading
+            locations…
         {:else if !dates.length && $startDate != null}Choose a period of one year or less to view
             locations.
         {:else}No report{rangeLabel ? ` · ${rangeLabel}` : ''}{/if}
     </div>
+    {#if singleDaySeason && !singleDaySeason.active}
+        <p class="text-sm text-grey mb-3">
+            {format(parseISO(dates[0]), 'd MMM yyyy')} is outside the {singleDaySeason.crop.toLowerCase()}
+            reporting window ({format(singleDaySeason.start, 'd MMM yyyy')} -- {format(
+                singleDaySeason.end,
+                'd MMM yyyy',
+            )}).
+        </p>
+    {/if}
+    <p class="text-xs text-grey mb-3">
+        <strong>0 fires</strong> means the available reports recorded no fires.
+        <strong>No report</strong> means data is missing or could not be loaded; it does not mean zero
+        fires.
+    </p>
     {#if result?.loadError}<p class="text-xs text-grey mb-3" role="status">
             Could not load the season locations.
         </p>{/if}
