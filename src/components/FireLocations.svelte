@@ -12,6 +12,7 @@
     import { locationCache } from '$lib/utils/locationCache.js';
     import snapshot from '$lib/data/dashboardSnapshot.json';
     import { getMonitoringSeason } from '$lib/utils/season.js';
+    import { loadSeasonLocations } from '$lib/utils/seasonLocations.js';
     export let state_code,
         latestDate,
         dataPending = false,
@@ -34,7 +35,7 @@
         period === 'selected'
             ? selectedLocationDates($startDate, $endDate, $isRangeMode)
             : locationViewDates(period, latestDate, parseISO($calendarDay));
-    $: season = getMonitoringSeason(parseISO(latestDate || $calendarDay));
+    $: season = getMonitoringSeason(parseISO($calendarDay));
     $: initialFiles = dates.map((date) => snapshot.locations[`${state_code}/${date}`]);
     $: initialLocations =
         initialFiles.length && initialFiles.every(Boolean)
@@ -54,12 +55,12 @@
     });
     onDestroy(() => request?.abort());
     let lastRequestKey;
-    $: requestKey = JSON.stringify([dates, state_code, revision]);
+    $: requestKey = JSON.stringify([dates, state_code, revision, period]);
     $: if (mounted && requestKey !== lastRequestKey) {
         lastRequestKey = requestKey;
-        refresh(dates, state_code, initialLocations, totals);
+        refresh(dates, state_code, initialLocations, totals, period);
     }
-    async function refresh(requestedDates, state, savedLocations, reportedTotals) {
+    async function refresh(requestedDates, state, savedLocations, reportedTotals, selectedPeriod) {
         request?.abort();
         if (!requestedDates.length) {
             request = null;
@@ -72,7 +73,8 @@
         loading = !savedLocations;
         result = savedLocations;
         try {
-            const loaded = await loadLocations(
+            const loader = selectedPeriod === 'season' ? loadSeasonLocations : loadLocations;
+            const loaded = await loader(
                 fetch,
                 state,
                 requestedDates,
@@ -137,13 +139,23 @@
             {#if result.saved} · Saved locations{/if}
             {#if loading}
                 · Loading {result.availableDays}/{dates.length} days…
-            {:else if result.missing.length}
-                · {result.availableDays}/{dates.length} days reported{/if}
+            {:else}
+                · {result.availableDays} of {dates.length} reporting days available{/if}
         {:else if loading || dataPending}Loading locations…
         {:else if !dates.length && $startDate != null}Choose a period of one year or less to view
             locations.
         {:else}No report{rangeLabel ? ` · ${rangeLabel}` : ''}{/if}
     </div>
+    {#if result?.loadError}<p class="text-xs text-grey mb-3" role="status">
+            Could not load the season locations.
+        </p>{/if}
+    {#if !loading && (result?.loadError || result?.missing.length)}
+        <button
+            class="text-sm underline mb-3"
+            on:click={() => refresh(dates, state_code, initialLocations, totals, period)}
+            >Retry locations</button
+        >
+    {/if}
     {#if result?.timedOut}<p class="text-xs text-grey mb-3" role="status">
             Some dates took too long to load.
         </p>{/if}

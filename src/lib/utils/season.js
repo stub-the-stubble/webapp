@@ -1,4 +1,22 @@
-import { format, startOfDay } from 'date-fns';
+import { addDays, differenceInCalendarDays, format, startOfDay } from 'date-fns';
+import { isCount } from './datahelpers.js';
+
+export function seasonCoverage(data, date) {
+    const season = getMonitoringSeason(date);
+    const expectedDays = differenceInCalendarDays(season.through, season.start) + 1;
+    const dates = Array.from({ length: expectedDays }, (_, i) =>
+        format(addDays(season.start, i), 'yyyy-MM-dd'),
+    );
+    const available = dates.filter((day) => isCount(data?.[day]));
+    return {
+        ...season,
+        value: available.length ? available.reduce((sum, day) => sum + data[day], 0) : null,
+        reportedDays: available.length,
+        expectedDays,
+        throughDate: available.at(-1) ?? null,
+        missing: dates.filter((day) => !isCount(data?.[day])),
+    };
+}
 
 // CAQM/ISRO monitoring windows (inclusive), not the sowing calendar:
 // Paddy: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2197201

@@ -1,0 +1,45 @@
+name: Refresh published dashboard snapshot
+on:
+    schedule:
+        - cron: '17 */4 * * *'
+    workflow_dispatch:
+permissions:
+    contents: write
+concurrency:
+    group: dashboard-snapshot-refresh
+    cancel-in-progress: false
+jobs:
+    refresh:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  ref: production
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+            - run: npm ci
+            - run: node scripts/prepare-dashboard.mjs
+            - name: Check whether published observations changed
+              id: snapshot
+              run: |
+                  changed=false
+                  if ! git diff --quiet -- src/lib/data/dashboardSnapshot.json; then changed=true; fi
+                  echo "changed=$changed" >> "$GITHUB_OUTPUT"
+            - if: steps.snapshot.outputs.changed == 'true'
+              run: node --test tests/*.test.js && npm run build
+            - name: Publish the verified snapshot update
+              if: steps.snapshot.outputs.changed == 'true'
+              run: |
+                  git add -- src/lib/data/dashboardSnapshot.json
+                  test "$(git diff --cached --name-only)" = src/lib/data/dashboardSnapshot.json
+                  git diff --cached --stat
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  git commit -m 'Refresh published dashboard observations'
+                  git log -1 --format=fuller
+                  git fetch origin production
+                  test "$(git rev-parse HEAD^)" = "$(git rev-parse origin/production)"
+                  git push origin HEAD:production
