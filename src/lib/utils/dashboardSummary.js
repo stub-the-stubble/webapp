@@ -1,6 +1,6 @@
 import { format, parseISO, startOfMonth, subDays } from 'date-fns';
 import { periodTotal, isCount } from './datahelpers.js';
-import { getMonitoringSeason } from './season.js';
+import { seasonCoverage } from './season.js';
 
 // Start on a date with observations, rather than an unpublished calendar day.
 // As states arrive independently, use the most recent date shared by those loaded.
@@ -17,11 +17,11 @@ export function latestReportedDate(data) {
     );
 }
 
-export function summaryPeriods(data, selectedDate) {
+export function summaryPeriods(data, selectedDate, seasonDate = selectedDate) {
     if (selectedDate == null || !Number.isFinite(new Date(selectedDate).getTime())) return [];
     const end = new Date(selectedDate);
     const previous = subDays(end, 1);
-    const season = getMonitoringSeason(end);
+    const season = seasonCoverage(data, new Date(seasonDate));
     return [
         { label: format(end, 'd MMM'), value: periodTotal(data, end) },
         { label: format(previous, 'd MMM'), value: periodTotal(data, previous) },
@@ -29,7 +29,7 @@ export function summaryPeriods(data, selectedDate) {
             label: format(end, 'MMM') + ' to date',
             value: periodTotal(data, startOfMonth(end), end),
         },
-        { label: season.crop + ' season', value: periodTotal(data, season.start, season.through) },
+        { label: season.crop + ' season', value: season.value, coverage: season },
     ];
 }
 

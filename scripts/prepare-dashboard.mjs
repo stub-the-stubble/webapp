@@ -1,6 +1,7 @@
 // Bake a small, dated snapshot into the static HTML. Live history is refreshed
 // after hydration, so visitors see real counts without waiting for that network.
 import fs from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { validPayload } from '../src/lib/utils/loadFireData.js';
 import { getMonitoringSeason } from '../src/lib/utils/season.js';
 import { latestReportedDate } from '../src/lib/utils/dashboardSummary.js';
@@ -72,10 +73,16 @@ async function main() {
         }),
     );
     const output = { generatedAt: new Date().toISOString(), data, locations };
-    await fs.writeFile(
-        new URL('../src/lib/data/dashboardSnapshot.json', import.meta.url),
-        JSON.stringify(output),
-    );
+    const destination = new URL('../src/lib/data/dashboardSnapshot.json', import.meta.url);
+    const previous = JSON.parse(await fs.readFile(destination, 'utf8').catch(() => '{}'));
+    if (
+        isDeepStrictEqual(previous.data, data) &&
+        isDeepStrictEqual(previous.locations, locations)
+    ) {
+        console.log('Dashboard snapshot already matches the published data');
+        return;
+    }
+    await fs.writeFile(destination, JSON.stringify(output));
     console.log(`Prepared dated dashboard snapshot (${JSON.stringify(output).length} bytes)`);
 }
 main().catch((error) => {
