@@ -169,6 +169,20 @@ test('the second state response does not retrigger the first state location load
     assert.equal(refreshed.revisions.PB_historical, 2);
 });
 
+test('independent state refreshes retain unrelated errors and clear only recovered errors', () => {
+    const previous = { errors: { PB_historical: 'request', HR_historical: 'request' } };
+    const next = mergeHistoryUpdate(previous, {
+        HR_historical: { total: { dates: {} } },
+        errors: {},
+    });
+    assert.deepEqual(next.errors, { PB_historical: 'request' });
+    const recovered = mergeHistoryUpdate(next, {
+        PB_historical: { total: { dates: {} } },
+        errors: {},
+    });
+    assert.deepEqual(recovered.errors, {});
+});
+
 test('a pre-cancelled range cannot fetch or publish partial results', async () => {
     const controller = new AbortController();
     controller.abort();
