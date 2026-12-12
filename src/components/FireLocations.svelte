@@ -47,7 +47,6 @@
             ? selectedLocationDates($startDate, $endDate, $isRangeMode)
             : locationViewDates(period, latestDate, parseISO($calendarDay));
     $: season = getMonitoringSeason(parseISO($calendarDay));
-    $: singleDaySeason = dates.length === 1 ? getMonitoringSeason(parseISO(dates[0])) : null;
     $: initialFiles = dates.map((date) => snapshot.locations[`${state_code}/${date}`]);
     $: initialLocations =
         initialFiles.length && initialFiles.every(Boolean)
@@ -136,7 +135,7 @@
 <section class="mb-8">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <svelte:element this={headingLevel} class="text-xl font-semibold"
-            >Fire locations</svelte:element
+            >{state_code === 'PB' ? 'Punjab' : 'Haryana'} fire map</svelte:element
         >
         <select
             aria-label={`${state_code} fire location period`}
@@ -144,63 +143,46 @@
             on:change={() => (followsDefault = false)}
             class="max-w-full rounded border border-light-brown bg-white px-3 py-2 text-sm"
         >
-            <option value="selected" selected={period === 'selected'}>Dashboard dates</option>
-            <option value="latest" selected={period === 'latest'}>Latest reported</option>
+            <option value="selected" selected={period === 'selected'}>Report dates</option>
+            <option value="latest" selected={period === 'latest'}>Latest report</option>
             <option value="today" selected={period === 'today'}>Today</option>
             <option value="yesterday" selected={period === 'yesterday'}>Yesterday</option>
             <option value="week" selected={period === 'week'}>7 days</option>
             <option value="month" selected={period === 'month'}>Month</option>
             <option value="thirty" selected={period === 'thirty'}>30 days</option>
-            <option value="season" selected={period === 'season'}
-                >{season.crop} season{season.active ? '' : ' (ended)'}</option
-            >
+            <option value="season" selected={period === 'season'}>{season.crop} season</option>
         </select>
     </div>
-    <p class="text-xs text-dark-grey mb-3">
-        Changing this map's dates leaves the crop report above unchanged.
-    </p>
     <div role="status" aria-live="polite" class="text-sm text-grey mb-3 min-h-[20px]">
         {#if result?.availableDays > 0}
             <span class="font-medium text-black"
-                >{result.locations.length.toLocaleString()} fires{loading ? ' so far' : ''}</span
+                >{result.locations.length.toLocaleString()}
+                {result.locations.length === 1 ? 'fire' : 'fires'}{loading ? ' so far' : ''}</span
             >
             · {rangeLabel}
             {#if result.saved} · Saved locations{/if}
             {#if loading}
                 · Loading {result.availableDays}/{dates.length} days…
-            {:else}
-                · {result.availableDays} of {dates.length} reporting days available{/if}
+            {:else if dates.length > 1}· <span class="whitespace-nowrap"
+                    >{result.availableDays} of {dates.length} days</span
+                >{/if}
         {:else if loading || dataPending || (!mounted && dates.length && !initialLocations)}Loading
             locations…
-        {:else if !dates.length && $startDate != null}Choose a period of one year or less to view
-            locations.
+        {:else if !dates.length && $startDate != null}Choose up to one year for the map.
+        {:else if result?.loadError}Map data unavailable
         {:else}No report{rangeLabel ? ` · ${rangeLabel}` : ''}{/if}
     </div>
-    {#if singleDaySeason && !singleDaySeason.active}
-        <p class="text-sm text-grey mb-3">
-            {singleDaySeason.crop} reporting ended on {format(singleDaySeason.end, 'd MMM yyyy')}.
-            See satellite hotspots above for recent observations.
-        </p>
-    {/if}
-    <p class="text-xs text-grey mb-3">
-        <strong>0 fires</strong> means the available reports recorded no fires.
-        <strong>No report</strong> means data is missing or could not be loaded; it does not mean zero
-        fires.
-    </p>
-    {#if result?.loadError}<p class="text-xs text-grey mb-3" role="status">
-            Could not load the season locations.
-        </p>{/if}
     {#if !loading && (result?.loadError || result?.missing.length)}
         <button
             class="text-sm underline mb-3"
             on:click={() => refresh(dates, state_code, initialLocations, totals, period)}
-            >Retry locations</button
+            >Retry</button
         >
     {/if}
     {#if result?.timedOut}<p class="text-xs text-grey mb-3" role="status">
-            Some dates took too long to load.
+            Some dates timed out.
         </p>{/if}
-    {#if result?.missing.length}
+    {#if result?.missing.length && dates.length > 1}
         <details class="text-xs text-grey mb-3">
             <summary class="cursor-pointer">Missing dates ({result.missing.length})</summary>
             <p class="mt-1">{result.missing.join(', ')}</p>

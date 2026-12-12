@@ -87,21 +87,22 @@
             {#if $fires_data?.errors?.[state_code + '_historical']}
                 <p role="status" class="mb-3 text-sm text-grey">
                     {historical_data
-                        ? 'Update unavailable. Showing saved observations.'
-                        : 'Could not load counts. Please refresh.'}
+                        ? 'Update failed. Showing saved counts.'
+                        : 'Counts unavailable. Reload to retry.'}
                 </p>
             {:else if historical_data && !selectionComplete}
                 <p role="status" class="mb-3 text-sm text-grey">
                     {$fires_data?.pending?.[state_code + '_historical']
-                        ? 'Loading older observations…'
+                        ? 'Loading counts…'
                         : $isRangeMode
-                        ? 'Some counts are unavailable. Totals may be partial.'
+                        ? 'Some reports are missing.'
                         : 'No crop report for this date.'}
                 </p>
             {/if}
             {#if unassignedCount > 0}
                 <p class="mb-3 text-sm text-grey">
-                    {unassignedCount} fires have no district assignment.
+                    {unassignedCount}
+                    {unassignedCount === 1 ? 'fire' : 'fires'} with no district listed
                 </p>
             {/if}
             <CumulativeDataTable
@@ -117,10 +118,7 @@
                         : 'md:flex-row'} md:gap-16 mb-12 last:mb-0"
                 >
                     <IntersectionObserver>
-                        <svelte:element
-                            this={subheadingLevel}
-                            class="mb-6 text-xl font-semibold capitalize"
-                        >
+                        <svelte:element this={subheadingLevel} class="mb-6 text-xl font-semibold">
                             {states[state].name} by district
                         </svelte:element>
                         <div class="mb-8">
@@ -140,9 +138,9 @@
                         <div class="mb-12 last:mb-0">
                             <svelte:element
                                 this={subheadingLevel}
-                                class="mb-6 text-xl font-semibold capitalize"
+                                class="mb-6 text-xl font-semibold"
                             >
-                                Top districts in {states[state].name}
+                                Top districts{isStatePage ? '' : ' in ' + states[state].name}
                             </svelte:element>
                             <DistrictBarchart
                                 complete={selectionComplete}
@@ -153,17 +151,11 @@
                         <div class="mb-12 last:mb-0">
                             <svelte:element
                                 this={subheadingLevel}
-                                class="mb-4 text-xl font-semibold capitalize"
+                                class="mb-4 text-xl font-semibold"
                             >
-                                Daily counts in {states[state].name}
+                                Daily fires{isStatePage ? '' : ' in ' + states[state].name}
                             </svelte:element>
                             <FireCountChart data={historical_data?.total.dates} />
-                            <p class="mt-3 text-xs text-dark-grey">
-                                ICAR-IARI reports 2026 paddy detections. Older NRSC counts use a
-                                different method. A single fire may be detected more than once.
-                                <a class="underline" href="#data-notes">Source and boundary notes</a
-                                >.
-                            </p>
                         </div>
                     </IntersectionObserver>
                 </div>

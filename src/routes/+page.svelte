@@ -8,7 +8,7 @@
 <svelte:head>
     <meta
         name="description"
-        content="Explore reported stubble-burning observations, season totals and data coverage for Punjab and Haryana."
+        content="Satellite hotspots and crop fire reports for Punjab and Haryana."
     />
     <title>
         {site.name}

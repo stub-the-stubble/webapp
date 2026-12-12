@@ -67,7 +67,7 @@ test('official map records retain source and cross-state overlap metadata', asyn
     assert.equal(result.sharedObservations, 1);
     assert.equal(result.locations.length, 1);
     const popup = firePopupHtml(result.locations[0]);
-    assert.match(popup, /13:36:12 \(publisher time; timezone unspecified\)/);
+    assert.match(popup, /13:36:12 \(time zone unknown\)/);
     assert.match(popup, /Satellite: JPSS-1/);
-    assert.match(popup, /Also counted in the other state/);
+    assert.match(popup, /IARI counted this fire in both states/);
 });

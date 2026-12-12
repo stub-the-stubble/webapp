@@ -14,7 +14,7 @@ export function fireMarkerLabel(location) {
 
 export function firePopupHtml(location) {
     if (location.hotspot)
-        return `NASA FIRMS · NOAA-20 VIIRS<br>${escapeHtml(location.district)}<br>${escapeHtml(
+        return `NASA FIRMS<br>${escapeHtml(location.district)}<br>${escapeHtml(
             location.observation_date,
         )} · ${escapeHtml(location.time)} IST<br>Confidence: ${escapeHtml(
             location.confidence,
@@ -27,13 +27,13 @@ export function firePopupHtml(location) {
         /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(location.acqtime)
             ? location.acqtime
             : null;
-    return `District: ${escapeHtml(location.district ?? 'Unassigned (source state retained)')}${
+    return `District: ${escapeHtml(location.district ?? 'Unknown')}${
         location.observation_date ? `<br>Date: ${escapeHtml(location.observation_date)} (IST)` : ''
-    }<br>Time: ${
-        time ? `${escapeHtml(time)} (publisher time; timezone unspecified)` : 'unavailable'
-    }${location.sat ? `<br>Satellite: ${escapeHtml(location.sat)}` : ''}${
+    }<br>Time: ${time ? `${escapeHtml(time)} (time zone unknown)` : 'unavailable'}${
+        location.sat ? `<br>Satellite: ${escapeHtml(location.sat)}` : ''
+    }${
         location.shared_observation_states?.length > 1
-            ? '<br>Also counted in the other state by IARI.'
+            ? '<br>IARI counted this fire in both states.'
             : ''
     }`;
 }

@@ -25,7 +25,6 @@
             >
             <p class="eyebrow">{presentation.topic}</p>
             <h1>{article.title}</h1>
-            <p class="article-deck">{article.excerpt}</p>
             <div class="article-date">
                 <time datetime={article.published}>{presentation.date}</time><span>·</span><span
                     >{presentation.minutes} min read</span
@@ -40,16 +39,13 @@
                         .map((w) => w[0])
                         .join('')}
                 </div>
-                <strong>{article.author}</strong><span>Contributor</span>
+                <strong>{article.author}</strong>
                 {#if presentation.sections.length}<nav aria-label="In this article">
                         <p class="eyebrow">In this article</p>
                         {#each presentation.sections as section}<a href={'#' + section.id}
                                 >{section.title}</a
                             >{/each}
                     </nav>{/if}
-                <a class="sidebar-back" href={'/' + article.category + '/'}
-                    >All {article.category} →</a
-                >
             </aside>
             <div class="article-reading">
                 {#if presentation.image}<figure class="article-hero">
@@ -71,16 +67,15 @@
                 <details class="archive-note">
                     <summary>Publication notes</summary>
                     <p>
-                        Originally published in {article.published.slice(0, 4)}. Restored from the
-                        2024 archive with the original author's text. Some images and attachments
-                        remain unavailable. Historical claims have not been updated.
+                        Original text from the 2024 archive. Some images and attachments are
+                        missing.
                     </p>
                 </details>
             </div>
         </div>
         {#if related.length}<section class="related-stories" aria-labelledby="related-title">
                 <div class="section-label">
-                    <h2 id="related-title">Continue reading</h2>
+                    <h2 id="related-title">Related articles</h2>
                     <a href="/insights/">All insights →</a>
                 </div>
                 <div class="related-grid">
@@ -88,9 +83,6 @@
                             <p class="eyebrow">{articlePresentation(item).topic}</p>
                             <h3><a href={'/' + item.slug + '/'}>{item.title}</a></h3>
                             <p>{item.author}</p>
-                            <a class="editorial-link" href={'/' + item.slug + '/'}
-                                >Read the story →</a
-                            >
                         </article>{/each}
                 </div>
             </section>{/if}
