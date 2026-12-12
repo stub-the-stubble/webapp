@@ -2,19 +2,59 @@ import { format, parseISO, startOfMonth, subDays } from 'date-fns';
 import { periodTotal, isCount } from './datahelpers.js';
 import { seasonCoverage, getMonitoringSeason } from './season.js';
 
-// Start on a date with observations, rather than an unpublished calendar day.
-// As states arrive independently, use the most recent date shared by those loaded.
-export function latestReportedDate(data) {
-    const series = ['PB', 'HR']
-        .map((state) => data?.[`${state}_historical`]?.total?.dates)
+// Shared views need a report from both states. Individual pages use their own history.
+export function reportDates(data, state, today) {
+    const series = (state ? [state] : ['PB', 'HR'])
+        .map((code) => data?.[code + '_historical']?.total?.dates)
         .filter(Boolean);
-    if (!series.length) return null;
-    return (
-        Object.keys(series[0])
-            .filter((day) => series.every((dates) => isCount(dates[day])))
-            .sort()
-            .at(-1) ?? null
-    );
+    return Object.keys(series[0] ?? {})
+        .filter((day) => (!today || day <= today) && series.every((dates) => isCount(dates[day])))
+        .sort();
+}
+
+export function latestReportedDate(data) {
+    return reportDates(data).at(-1) ?? null;
+}
+
+export function reportRangeLabel(start, end) {
+    if (start == null) return '';
+    if (end == null || +start === +end) return format(start, 'd MMM yyyy');
+    const sameYear = new Date(start).getFullYear() === new Date(end).getFullYear();
+    if (sameYear && new Date(start).getMonth() === new Date(end).getMonth())
+        return format(start, 'd') + '–' + format(end, 'd MMM yyyy');
+    return format(start, sameYear ? 'd MMM' : 'd MMM yyyy') + ' – ' + format(end, 'd MMM yyyy');
+}
+
+export function reportPresets(days, today) {
+    const latest = days.at(-1);
+    const previous = days.at(-2);
+    const season = getMonitoringSeason(today);
+    const options = [];
+    const add = (id, label) => {
+        const { start, end } = dashboardPresetRange(id, latest, today, previous);
+        options.push({ id, label, date: reportRangeLabel(start, end) });
+    };
+    const first = format(season.start, 'yyyy-MM-dd');
+    const last = format(season.through, 'yyyy-MM-dd');
+    if (days.some((day) => day >= first && day <= last)) add('season', season.crop + ' season');
+    if (latest) add('latest', 'Latest report');
+    if (previous) add('previous', 'Previous report');
+    if (latest) {
+        const end = parseISO(latest);
+        const week = days[0] <= format(subDays(end, 6), 'yyyy-MM-dd');
+        const month = days[0] <= format(subDays(end, 29), 'yyyy-MM-dd');
+        if (week) add('week', 'Last 7 days');
+        if (month) add('thirty_days', 'Last 30 days');
+        const n = end.getDate();
+        if (
+            n > 1 &&
+            !(n === 7 && week) &&
+            !(n === 30 && month) &&
+            latest.slice(0, 7) === previous?.slice(0, 7)
+        )
+            add('month', format(end, 'MMMM'));
+    }
+    return options;
 }
 
 export function summaryPeriods(data, selectedDate, seasonDate = selectedDate) {
@@ -37,7 +77,7 @@ export function reportedDate(value) {
     return value ? parseISO(value) : null;
 }
 
-export function dashboardPresetRange(preset, latestDate, today) {
+export function dashboardPresetRange(preset, latestDate, today, previousDate) {
     const reported = reportedDate(latestDate);
     const through = reported && reported <= today ? reported : today;
     switch (preset) {
@@ -47,13 +87,16 @@ export function dashboardPresetRange(preset, latestDate, today) {
         }
         case 'latest':
             return { start: reported, end: null };
+        case 'previous':
+            return { start: reportedDate(previousDate), end: null };
+        case 'week':
+            return { start: subDays(through, 6), end: through };
         case 'today':
             return { start: today, end: null };
         case 'yesterday':
             return { start: subDays(today, 1), end: null };
         case 'month': {
-            const start = startOfMonth(today);
-            return { start, end: through >= start ? through : today };
+            return { start: startOfMonth(through), end: through };
         }
         case 'thirty_days':
             return { start: subDays(through, 29), end: through };

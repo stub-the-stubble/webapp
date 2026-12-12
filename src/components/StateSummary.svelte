@@ -17,6 +17,7 @@
         periodTotal,
     } from '$lib/utils/datahelpers.js';
     import { parseISO } from 'date-fns';
+    import { reportCoverage } from '$lib/utils/season.js';
     import { defaultDashboardPreset } from '$lib/utils/dashboardSummary.js';
     import { sharedDateUrl } from '$lib/utils/sharedDates.js';
     import FireLocations from './FireLocations.svelte';
@@ -24,7 +25,7 @@
     export let state,
         layout = 'default';
 
-    let state_code, historical_data, isStatePage, headingLevel, subheadingLevel;
+    let state_code, historical_data, isStatePage, subheadingLevel;
 
     // Variables for state map
     // TODO: Audit all variables for this component
@@ -48,10 +49,10 @@
                 periodTotal(district.dates, $startDate, $isRangeMode ? $endDate : $startDate) !==
                 null,
         );
+    $: coverage = reportCoverage(historical_data?.total.dates, $startDate, $endDate ?? $startDate);
     $: state_code = states[state].code;
     $: isStatePage = $page.params.state === state;
-    $: headingLevel = 'h3';
-    $: subheadingLevel = 'h4';
+    $: subheadingLevel = isStatePage ? 'h3' : 'h4';
     $: stateUrl =
         ($datePreset === 'season' && defaultDashboardPreset(parseISO($calendarDay)) === 'season') ||
         $startDate == null
@@ -77,26 +78,16 @@
 {#key state}
     <div class="state-column">
         <div class="report-box">
-            <svelte:element this={headingLevel} class="text-xl font-semibold mb-2">
-                {#if isStatePage}{states[state].name}{:else}
+            {#if !isStatePage}<h3 class="text-xl font-semibold mb-2">
                     <a href={stateUrl} class="hover:underline"
                         >{states[state].name} <span aria-hidden="true">→</span></a
                     >
-                {/if}
-            </svelte:element>
+                </h3>{/if}
             {#if $fires_data?.errors?.[state_code + '_historical']}
                 <p role="status" class="mb-3 text-sm text-grey">
                     {historical_data
                         ? 'Update failed. Showing saved counts.'
                         : 'Counts unavailable. Reload to retry.'}
-                </p>
-            {:else if historical_data && !selectionComplete}
-                <p role="status" class="mb-3 text-sm text-grey">
-                    {$fires_data?.pending?.[state_code + '_historical']
-                        ? 'Loading counts…'
-                        : $isRangeMode
-                        ? 'Some reports are missing.'
-                        : 'No crop report for this date.'}
                 </p>
             {/if}
             {#if unassignedCount > 0}
@@ -111,7 +102,7 @@
             />
         </div>
         <div class="analysis">
-            {#if historical_data}
+            {#if historical_data && coverage.reportedDays}
                 <div
                     class="flex flex-col {layout === 'narrow'
                         ? ''
@@ -119,7 +110,7 @@
                 >
                     <IntersectionObserver>
                         <svelte:element this={subheadingLevel} class="mb-6 text-xl font-semibold">
-                            {states[state].name} by district
+                            {isStatePage ? 'By district' : states[state].name + ' by district'}
                         </svelte:element>
                         <div class="mb-8">
                             <!-- New districts lack older history. Keep known districts visible;
@@ -129,48 +120,48 @@
                                     ? Object.keys(total_count_list).length > 0
                                     : selectionTotal !== null}
                                 {state}
-                                totals_list={total_count_list}
                                 {district_breakups_list}
                             />
                         </div>
                     </IntersectionObserver>
                     <IntersectionObserver>
-                        <div class="mb-12 last:mb-0">
-                            <svelte:element
-                                this={subheadingLevel}
-                                class="mb-6 text-xl font-semibold"
-                            >
-                                Top districts{isStatePage ? '' : ' in ' + states[state].name}
-                            </svelte:element>
-                            <DistrictBarchart
-                                complete={selectionComplete}
-                                totals_list={total_count_list}
-                                {district_breakups_list}
-                            />
-                        </div>
+                        {#if selectionComplete && selectionTotal > 0}
+                            <div class="mb-12 last:mb-0">
+                                <svelte:element
+                                    this={subheadingLevel}
+                                    class="mb-6 text-xl font-semibold"
+                                >
+                                    Top districts
+                                </svelte:element>
+                                <DistrictBarchart
+                                    complete={selectionComplete}
+                                    totals_list={total_count_list}
+                                    {district_breakups_list}
+                                />
+                            </div>
+                        {/if}
                         <div class="mb-12 last:mb-0">
                             <svelte:element
                                 this={subheadingLevel}
                                 class="mb-4 text-xl font-semibold"
                             >
-                                Daily fires{isStatePage ? '' : ' in ' + states[state].name}
+                                Daily fires
                             </svelte:element>
                             <FireCountChart data={historical_data?.total.dates} />
                         </div>
                     </IntersectionObserver>
                 </div>
             {/if}
-            <IntersectionObserver>
-                <FireLocations
-                    dataPending={!historical_data &&
-                        !$fires_data?.errors?.[state_code + '_historical']}
-                    latestDate={Object.keys(historical_data?.total.dates ?? {})
-                        .sort()
-                        .at(-1)}
-                    headingLevel={subheadingLevel}
-                    {state_code}
-                />
-            </IntersectionObserver>
+            {#if coverage.reportedDays || !historical_data}
+                <IntersectionObserver>
+                    <FireLocations
+                        dataPending={!historical_data &&
+                            !$fires_data?.errors?.[state_code + '_historical']}
+                        headingLevel={subheadingLevel}
+                        {state_code}
+                    />
+                </IntersectionObserver>
+            {/if}
         </div>
     </div>
 {/key}

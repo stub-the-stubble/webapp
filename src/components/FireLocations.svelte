@@ -3,7 +3,6 @@
     import { format, parseISO } from 'date-fns';
     import LeafletMap from './LeafletMap.svelte';
     import {
-        locationViewDates,
         selectedLocationDates,
         loadLocations,
         summarizeLocations,
@@ -19,10 +18,15 @@
     } from '../stores.js';
     import { locationCache } from '$lib/utils/locationCache.js';
     import snapshot from '$lib/data/dashboardSnapshot.json';
+    import {
+        reportDates,
+        reportPresets,
+        dashboardPresetRange,
+        reportRangeLabel,
+    } from '$lib/utils/dashboardSummary.js';
     import { getMonitoringSeason } from '$lib/utils/season.js';
     import { loadSeasonLocations } from '$lib/utils/seasonLocations.js';
     export let state_code,
-        latestDate,
         dataPending = false,
         headingLevel = 'h2';
     let period = 'selected',
@@ -42,11 +46,18 @@
     }
     $: defaultPeriod = defaultLocationPeriod(parseISO($calendarDay), $datePreset);
     $: if (followsDefault) period = defaultPeriod;
-    $: dates =
-        period === 'selected'
-            ? selectedLocationDates($startDate, $endDate, $isRangeMode)
-            : locationViewDates(period, latestDate, parseISO($calendarDay));
-    $: season = getMonitoringSeason(parseISO($calendarDay));
+    $: days = reportDates($fires_data, state_code, $calendarDay);
+    $: selectedLabel = reportRangeLabel($startDate, $endDate);
+    $: options = reportPresets(days, parseISO($calendarDay)).filter(
+        (option) => defaultPeriod === 'season' || option.date !== selectedLabel,
+    );
+    $: override = period !== 'selected' && !followsDefault;
+    $: range = override
+        ? dashboardPresetRange(period, days.at(-1), parseISO($calendarDay), days.at(-2))
+        : null;
+    $: dates = range
+        ? selectedLocationDates(range.start, range.end, Boolean(range.end))
+        : selectedLocationDates($startDate, $endDate, $isRangeMode);
     $: initialFiles = dates.map((date) => snapshot.locations[`${state_code}/${date}`]);
     $: initialLocations =
         initialFiles.length && initialFiles.every(Boolean)
@@ -54,12 +65,7 @@
             : null;
     $: if (!mounted) result = initialLocations;
     $: rangeLabel = dates.length
-        ? dates.length === 1
-            ? format(parseISO(dates[0]), 'd MMM yyyy')
-            : `${format(parseISO(dates[0]), 'd MMM')} – ${format(
-                  parseISO(dates.at(-1)),
-                  'd MMM yyyy',
-              )}`
+        ? reportRangeLabel(parseISO(dates[0]), parseISO(dates.at(-1)))
         : '';
     onMount(() => {
         mounted = true;
@@ -140,31 +146,37 @@
         <select
             aria-label={`${state_code} fire location period`}
             bind:value={period}
-            on:change={() => (followsDefault = false)}
+            on:change={(event) => (followsDefault = event.currentTarget.value === defaultPeriod)}
             class="max-w-full rounded border border-light-brown bg-white px-3 py-2 text-sm"
         >
-            <option value="selected" selected={period === 'selected'}>Report dates</option>
-            <option value="latest" selected={period === 'latest'}>Latest report</option>
-            <option value="today" selected={period === 'today'}>Today</option>
-            <option value="yesterday" selected={period === 'yesterday'}>Yesterday</option>
-            <option value="week" selected={period === 'week'}>7 days</option>
-            <option value="month" selected={period === 'month'}>Month</option>
-            <option value="thirty" selected={period === 'thirty'}>30 days</option>
-            <option value="season" selected={period === 'season'}>{season.crop} season</option>
+            {#if defaultPeriod !== 'season'}
+                <option value="selected" selected={period === 'selected'}>Report dates</option>
+            {/if}
+            {#each options as option}
+                <option value={option.id} selected={period === option.id}
+                    >{['latest', 'previous'].includes(option.id)
+                        ? option.date
+                        : option.label}</option
+                >
+            {/each}
         </select>
     </div>
     <div role="status" aria-live="polite" class="text-sm text-grey mb-3 min-h-[20px]">
         {#if result?.availableDays > 0}
-            <span class="font-medium text-black"
-                >{result.locations.length.toLocaleString()}
-                {result.locations.length === 1 ? 'fire' : 'fires'}{loading ? ' so far' : ''}</span
-            >
-            · {rangeLabel}
+            {#if override || loading || result.missing.length || result.saved || result.locations.length === 0}
+                <span class="font-medium text-black"
+                    >{result.locations.length.toLocaleString()}
+                    {result.locations.length === 1 ? 'fire' : 'fires'}{loading
+                        ? ' so far'
+                        : ''}</span
+                >
+                ·
+            {/if}{rangeLabel}
             {#if result.saved} · Saved locations{/if}
             {#if loading}
                 · Loading {result.availableDays}/{dates.length} days…
-            {:else if dates.length > 1}· <span class="whitespace-nowrap"
-                    >{result.availableDays} of {dates.length} days</span
+            {:else if dates.length > 1 && (override || result.missing.length || result.saved)}· <span
+                    class="whitespace-nowrap">{result.availableDays} of {dates.length} days</span
                 >{/if}
         {:else if loading || dataPending || (!mounted && dates.length && !initialLocations)}Loading
             locations…
