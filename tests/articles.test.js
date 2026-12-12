@@ -1,10 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { match } from '../src/params/article.js';
 
 const articles = JSON.parse(
     fs.readFileSync(new URL('../src/lib/data/articles.json', import.meta.url)),
 );
+
+test('the lightweight matcher retains every published article route', () => {
+    for (const { slug } of articles) assert.equal(match(slug), true, slug);
+    for (const slug of ['punjab', 'haryana', 'insights', 'resources', 'unknown-article']) {
+        assert.equal(match(slug), false, slug);
+    }
+});
 
 test('recovered articles retain their identities and contain no executable archive markup', () => {
     assert.equal(articles.filter((a) => a.category === 'insights').length, 4);
