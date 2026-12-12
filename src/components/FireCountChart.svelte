@@ -258,7 +258,7 @@
             </p>
             <p class="text-xl text-brown font-semibold">
                 {periodTotal(data, $startDate, $endDate)?.toLocaleString() ??
-                    (data_filtered.length ? 'Partial coverage' : 'No report')}
+                    (data_filtered.length ? 'Some reports missing' : 'No report')}
             </p>
         </div>
     {:else}

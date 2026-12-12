@@ -42,7 +42,7 @@
 
     $: season = getMonitoringSeason(todayDate);
     const presets = {
-        latest: 'Latest reported',
+        latest: 'Latest report',
         today: 'Today',
         yesterday: 'Yesterday',
         month: 'This month',
@@ -142,7 +142,7 @@
         if (!sd) {
             dateString =
                 $fires_data?.errors?.PB_historical && $fires_data?.errors?.HR_historical
-                    ? 'Could not load data'
+                    ? 'Data unavailable'
                     : 'Loading data…';
             $startDate = $endDate = $highlightedDate = null;
             $isRangeMode = false;
@@ -176,10 +176,6 @@
         <p class="report-period">
             {#if preset === 'season'}
                 {timeFormat('%d %b')(season.start)} – {timeFormat('%d %b %Y')(season.through)}
-                {#if season.active}<span>· Season to date</span
-                    >{:else if season.crop === 'Paddy' && season.start.getFullYear() === 2026}<span
-                        >· ICAR-IARI</span
-                    >{/if}
             {:else}
                 {dateString}
                 {#if sd && preset !== 'custom'} · {presets[preset]}{/if}
@@ -196,7 +192,7 @@
                         disabled={!urlReady}
                         class="group max-w-[8rem] md:max-w-[10rem] text-sm text-dark-grey border-light-brown hover:bg-light-orange"
                     >
-                        Change Dates
+                        Change dates
                         <ChevronDown
                             class="ml-1 py-0 h-5 w-5 group-data-[state=open]:rotate-180 transition-transform duration-150"
                         />
@@ -207,8 +203,7 @@
                         <DropdownMenu.RadioItem value="season"
                             >{season.crop} season</DropdownMenu.RadioItem
                         >
-                        <DropdownMenu.RadioItem value="latest"
-                            >Latest reported</DropdownMenu.RadioItem
+                        <DropdownMenu.RadioItem value="latest">Latest report</DropdownMenu.RadioItem
                         >
                         <DropdownMenu.RadioItem value="today">Today</DropdownMenu.RadioItem>
                         <DropdownMenu.RadioItem value="yesterday">Yesterday</DropdownMenu.RadioItem>
@@ -247,7 +242,7 @@
                                 {:else if singleValue}
                                     {formatter(singleValue.toDate(getLocalTimeZone()))}
                                 {:else}
-                                    Select a single date or a date range
+                                    Choose dates
                                 {/if}
                             </div>
                         </Button>
@@ -265,9 +260,6 @@
                         />
                     </Popover.Content>
                 </Popover.Root>
-                <p class="flex items-center mt-1 pl-1 md:pl-2 text-sm text-dark-grey">
-                    Select one date after another to set a range
-                </p>
             </div>
         {/if}
     </div>
@@ -303,9 +295,6 @@
         }
         .report-controls {
             gap: 8px;
-        }
-        .report-period span {
-            white-space: nowrap;
         }
     }
 </style>

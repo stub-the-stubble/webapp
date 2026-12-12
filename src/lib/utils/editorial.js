@@ -1,10 +1,10 @@
 const topics = {
-    'stubbing-the-stubble-in-north-india': 'Collective action',
+    'stubbing-the-stubble-in-north-india': 'Fire prevention',
     'citizen-led-air-quality-measurement-strategy-can-help-north-india-breathe-better':
         'Air quality',
-    'collaborative-solution-north-indias-stubble-burning': 'Collective action',
+    'collaborative-solution-north-indias-stubble-burning': 'Fire prevention',
     'organised-robust-response': 'Stubble burning',
-    'saroja-earth-theory-of-change-2': 'Our approach',
+    'saroja-earth-theory-of-change-2': 'Project plan',
 };
 export function articlePresentation(article) {
     const sections = [];
@@ -22,7 +22,7 @@ export function articlePresentation(article) {
     return {
         body,
         sections,
-        topic: topics[article.slug] || 'Perspective',
+        topic: topics[article.slug] || 'Article',
         image: hero ? { src: hero[1], alt: hero[2], caption: hero[3] || '' } : null,
         minutes: Math.max(
             1,

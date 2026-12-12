@@ -12,7 +12,7 @@
 <svelte:head>
     <meta
         name="description"
-        content={`Explore ${states[state].name} fire observations, district counts, reporting coverage and season maps.`}
+        content={`Satellite hotspots, crop fire reports and district maps for ${states[state].name}.`}
     />
     <title>
         {states[state].name} - {site.name}

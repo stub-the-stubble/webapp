@@ -15,7 +15,7 @@
     }
 </script>
 
-<h2 class="mb-6 text-2xl font-semibold capitalize">District-Wise Data Breakup</h2>
+<h2 class="mb-6 text-2xl font-semibold">District totals</h2>
 <div class="mb-12 last:mb-0">
     {#if historical_data}
         <div
@@ -25,7 +25,7 @@
             <div class="md:basis-2/5 md:flex-none flex">
                 {#each periods as period}
                     <div
-                        class="basis-1/4 w-1/4 flex-none flex justify-center items-center px-1 py-4 text-center capitalize border-l last:border-r border-dashed border-lightish-grey"
+                        class="basis-1/4 w-1/4 flex-none flex justify-center items-center px-1 py-4 text-center border-l last:border-r border-dashed border-lightish-grey"
                     >
                         <span class="font-normal break-words">
                             {period}

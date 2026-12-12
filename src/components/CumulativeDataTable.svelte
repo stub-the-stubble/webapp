@@ -31,7 +31,11 @@
                 (loading ? 'Loading…' : 'No report')}</strong
         >
         {#if coverage.value != null}
-            <span>{coverage.missing.length ? 'partial count' : 'reported detections'}</span>
+            <span
+                >{coverage.value === 1 ? 'fire reported' : 'fires reported'}{coverage.missing.length
+                    ? ' (partial)'
+                    : ''}</span
+            >
         {/if}
     </div>
 {:else}
@@ -57,7 +61,8 @@
                     'd MMM yyyy',
                 )} ·
             {/if}
-            {coverage.reportedDays} of {coverage.expectedDays} reporting days available
+            Data for {coverage.reportedDays} of {coverage.expectedDays}
+            {coverage.expectedDays === 1 ? 'day' : 'days'}
             {#if coverage.missing.length && coverage.throughDate}
                 · through {format(parseISO(coverage.throughDate), 'd MMM yyyy')}
             {/if}
@@ -65,9 +70,7 @@
     {/if}
     {#if coverage.missing.length && !loading}
         <details class="mt-1 text-sm text-dark-grey">
-            <summary class="cursor-pointer"
-                >Missing reporting dates ({coverage.missing.length})</summary
-            >
+            <summary class="cursor-pointer">Missing dates ({coverage.missing.length})</summary>
             <p>{coverage.missing.join(', ')}</p>
         </details>
     {/if}

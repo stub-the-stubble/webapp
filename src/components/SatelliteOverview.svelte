@@ -85,23 +85,15 @@
         </h1>
         <div class="feed">
             <a href="https://firms.modaps.eosdis.nasa.gov/active_fire/">NASA FIRMS</a>
-            · NOAA-20 ·
+            ·
             <span
-                >South Asia through {format(parseISO(latest), 'd MMM yyyy')}, {data.firms.through.slice(
-                    11,
-                    16,
-                )} IST</span
+                >{format(parseISO(latest), 'd MMM yyyy')}, {data.firms.through.slice(11, 16)} IST</span
             >
         </div>
     </div>
-    <p class="intro">
-        Satellites detect heat from fires and other sources. A hotspot alone cannot confirm stubble
-        burning.
-    </p>
+    <p class="intro">Hotspots alone can’t confirm stubble fires.</p>
     {#if saved || stale}<p class="warning" role="status">
-            {saved
-                ? 'Refresh unavailable. Showing saved observations.'
-                : 'The satellite feed is delayed.'}
+            {saved ? 'Update failed. Showing saved counts.' : 'Satellite data is delayed.'}
         </p>{/if}
     <div class="comparison" class:single={state}>
         {#each visible as item}
@@ -114,11 +106,7 @@
                         <strong>{count.toLocaleString()}</strong>
                         {count === 1 ? 'hotspot' : 'hotspots'}
                     </div>
-                    <span
-                        >{format(parseISO(day), 'd MMM')}{day === latest
-                            ? ' · provisional'
-                            : ''}</span
-                    >
+                    <span>{format(parseISO(day), 'd MMM')}</span>
                 </div>
                 <div class="days" aria-label="Choose a day">
                     {#each days as date}
@@ -131,7 +119,7 @@
                                 format(parseISO(date), 'd MMM yyyy') +
                                 ', ' +
                                 value +
-                                ' hotspots'}
+                                (value === 1 ? ' hotspot' : ' hotspots')}
                             on:click={() => (selection = date === latest ? null : date)}
                         >
                             <b>{value}</b>
@@ -145,7 +133,7 @@
                     aria-expanded={mapState === code}
                     on:click={() => toggleMap(code)}
                 >
-                    {mapState === code ? 'Close map' : 'View ' + item.name + ' hotspots'}
+                    {mapState === code ? 'Close map' : 'View ' + item.name + ' map'}
                     <span aria-hidden="true">{mapState === code ? '↑' : '→'}</span>
                 </button>
             </section>
@@ -155,7 +143,8 @@
         <div class="preview" bind:this={preview}>
             <h2>
                 {mapState === 'PB' ? 'Punjab' : 'Haryana'} · {format(parseISO(day), 'd MMM yyyy')} ·
-                {points.length} hotspots
+                {points.length}
+                {points.length === 1 ? 'hotspot' : 'hotspots'}
             </h2>
             {#if points.length}
                 {#key mapState}<LeafletMap
@@ -164,16 +153,25 @@
                         hotspots
                     />{/key}
             {:else}
-                <p>No qualifying hotspots in this file. Satellite coverage can vary.</p>
+                <p>No hotspots in this satellite report.</p>
             {/if}
         </div>
     {/if}
     <details>
-        <summary>NRSC crop-area observations and satellite coverage</summary>
+        <summary>Sources and downloads</summary>
         <p>
-            The <a href="https://bhuvan-app1.nrsc.gov.in/moef/">NRSC MODIS</a> files have partial coverage.
-            These are the available detections over cropland in the last 30 days. Missing days have no
-            verified count.
+            NASA FIRMS counts hotspots on all land, including farms. A fire can appear more than
+            once. The time above is the latest reading for South Asia. Counts may change.
+        </p>
+        <p>
+            NOAA-20 VIIRS · Nominal and high confidence ·
+            <a href="https://stub-the-stubble.github.io/data-pipeline/v2/observations.json"
+                >Download data</a
+            >
+        </p>
+        <p>
+            <a href="https://bhuvan-app1.nrsc.gov.in/moef/">NRSC MODIS</a> · Farmland hotspots over the
+            last 30 days (partial data)
         </p>
         {#if records.length}
             <ul>
@@ -186,16 +184,7 @@
                     </li>
                 {/each}
             </ul>
-        {:else}<p>No recent crop-area records available.</p>{/if}
-        <p>
-            NASA counts above include nominal and high confidence NOAA-20 VIIRS hotspots across all
-            land types. The time shown is the last observation in the South Asia file. Zero means no
-            matching hotspots in that file. A site can be detected more than once. Keep these counts
-            separate from NRSC and crop reports. <a
-                href="https://stub-the-stubble.github.io/data-pipeline/v2/observations.json"
-                >Download observations</a
-            >
-        </p>
+        {:else}<p>No recent records.</p>{/if}
     </details>
 </section>
 
