@@ -1,8 +1,9 @@
 <script>
-    import { Header, Footer, StateSummary, DistrictBreakup } from '$components';
+    import { DatePicker, StateSummary, DistrictBreakup } from '$components';
     import { page } from '$app/stores';
     import { site, states } from '$lib/data/site_info.js';
 
+    import SatelliteOverview from '$components/SatelliteOverview.svelte';
     let state;
 
     $: state = $page.params.state ?? state;
@@ -18,11 +19,11 @@
     </title>
 </svelte:head>
 
-<div class="container my-12">
-    <div class="w-full xl:w-5/6 mx-auto">
-        <div class="mb-24">
-            <StateSummary {state} />
-        </div>
-        <DistrictBreakup {state} />
+<div class="dashboard-width">
+    {#key state}<SatelliteOverview {state} />{/key}
+    <DatePicker />
+    <div class="mb-12">
+        <StateSummary {state} />
     </div>
+    <DistrictBreakup {state} />
 </div>

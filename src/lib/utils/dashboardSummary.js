@@ -1,6 +1,6 @@
 import { format, parseISO, startOfMonth, subDays } from 'date-fns';
 import { periodTotal, isCount } from './datahelpers.js';
-import { seasonCoverage } from './season.js';
+import { seasonCoverage, getMonitoringSeason } from './season.js';
 
 // Start on a date with observations, rather than an unpublished calendar day.
 // As states arrive independently, use the most recent date shared by those loaded.
@@ -41,6 +41,10 @@ export function dashboardPresetRange(preset, latestDate, today) {
     const reported = reportedDate(latestDate);
     const through = reported && reported <= today ? reported : today;
     switch (preset) {
+        case 'season': {
+            const { start, through } = getMonitoringSeason(today);
+            return { start, end: through };
+        }
         case 'latest':
             return { start: reported, end: null };
         case 'today':
@@ -58,4 +62,8 @@ export function dashboardPresetRange(preset, latestDate, today) {
         default:
             throw new RangeError('Unknown dashboard date preset');
     }
+}
+
+export function defaultDashboardPreset(today) {
+    return getMonitoringSeason(today).active ? 'latest' : 'season';
 }

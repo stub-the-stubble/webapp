@@ -8,7 +8,10 @@
     import map_marker from '$lib/assets/icons/fire_map_marker.png';
     import extents from '$lib/data/stateExtents.json';
 
-    export let locations_data, state_code;
+    export let locations_data,
+        state_code,
+        hotspots = false;
+    $: mapId = (hotspots ? 'hotspots-' : 'map-') + state_code;
     function showState() {
         if (!map) return;
         stateView = true;
@@ -150,7 +153,9 @@
                 const count = cluster.getChildCount();
                 const size = count < 10 ? 'small' : count < 100 ? 'medium' : 'large';
                 return L.divIcon({
-                    html: `<div><span aria-hidden="true">${count}</span><span class="sr-only">${count} fire observations. Zoom in to explore.</span></div>`,
+                    html: `<div><span aria-hidden="true">${count}</span><span class="sr-only">${count} ${
+                        hotspots ? 'satellite hotspots' : 'fire observations'
+                    }. Zoom in to explore.</span></div>`,
                     className: `marker-cluster marker-cluster-${size}`,
                     iconSize: L.point(40, 40),
                 });
@@ -196,19 +201,21 @@
             role="status"
             class="absolute bottom-6 left-3 z-[1000] rounded bg-white px-2 py-1 text-xs shadow"
         >
-            Drawing fires: {renderedCount.toLocaleString()} of {locations_data.length.toLocaleString()}
+            Drawing {hotspots ? 'hotspots' : 'fires'}: {renderedCount.toLocaleString()} of {locations_data.length.toLocaleString()}
         </p>
     {/if}
     <button
         type="button"
         class="absolute top-3 right-3 z-[1000] rounded bg-white px-3 py-2 text-sm shadow disabled:opacity-50"
         disabled={!ready}
-        aria-label={`Show all of ${state_code === 'PB' ? 'Punjab' : 'Haryana'}`}
-        aria-controls={`map-${state_code}`}
+        aria-label={`Show all ${hotspots ? 'hotspots in' : 'of'} ${
+            state_code === 'PB' ? 'Punjab' : 'Haryana'
+        }`}
+        aria-controls={mapId}
         on:click={showState}>Show state</button
     >
     <div
-        id={`map-${state_code}`}
+        id={mapId}
         class="w-full rounded min-h-[320px] h-[420px] md:h-[500px]"
         bind:this={mapElement}
     />
