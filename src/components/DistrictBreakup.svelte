@@ -1,46 +1,39 @@
 <script>
     import DistrictDetail from './DistrictDetail.svelte';
     import { states } from '$lib/data/site_info.js';
-    import { fires_data, startDate, endDate, isRangeMode } from '../stores.js';
-    import { summaryPeriods } from '$lib/utils/dashboardSummary.js';
-
-    export let state, state_code, historical_data, districts_data;
-    $: periods = summaryPeriods(null, $isRangeMode ? $endDate : $startDate).map((p) => p.label);
-
-    $: state_code = states[state].code;
-
-    $: if ($fires_data && historical_data !== $fires_data[state_code + '_historical']) {
-        historical_data = $fires_data[state_code + '_' + 'historical'];
-        districts_data = Object.entries(historical_data?.districts ?? {});
-    }
+    import { fires_data, startDate, endDate } from '../stores.js';
+    import { reportCoverage } from '$lib/utils/season.js';
+    import { reportRangeLabel } from '$lib/utils/dashboardSummary.js';
+    export let state;
+    $: key = states[state].code + '_historical';
+    $: history = $fires_data?.[key];
+    $: coverage = reportCoverage(history?.total.dates, $startDate, $endDate ?? $startDate);
+    $: loading = Boolean($fires_data?.pending?.[key]);
 </script>
 
-<h2 class="mb-6 text-2xl font-semibold">District totals</h2>
-<div class="mb-12 last:mb-0">
-    {#if historical_data}
-        <div
-            class="hidden md:flex md:justify-between md:items-center md:gap-4 px-2 md:border-b md:border-dashed md:border-lightish-grey bg-lightest-grey/90 backdrop-blur-sm z-10"
-        >
-            <div class="basis-1/6 flex-none" />
-            <div class="md:basis-2/5 md:flex-none flex">
-                {#each periods as period}
-                    <div
-                        class="basis-1/4 w-1/4 flex-none flex justify-center items-center px-1 py-4 text-center border-l last:border-r border-dashed border-lightish-grey"
-                    >
-                        <span class="font-normal break-words">
-                            {period}
-                        </span>
-                    </div>
-                {/each}
-            </div>
-            <div class="basis-2/5 flex-none" />
-        </div>
-        {#each districts_data as [name, district] (name)}
-            <DistrictDetail
-                {name}
-                data={district.dates}
-                loading={Boolean($fires_data?.pending?.[state_code + '_historical'])}
-            />
+{#if history && coverage.reportedDays}
+    <section class="mb-12" aria-labelledby="district-title">
+        <header>
+            <h2 id="district-title" class="text-xl font-semibold">District totals</h2>
+            <span>{reportRangeLabel($startDate, $endDate)}</span>
+        </header>
+        {#each Object.entries(history.districts) as [name, district] (name)}
+            <DistrictDetail {name} data={district.dates} {loading} />
         {/each}
-    {/if}
-</div>
+    </section>
+{/if}
+
+<style>
+    header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px 14px;
+        justify-content: space-between;
+        padding-bottom: 12px;
+    }
+    header span {
+        color: #574d43;
+        font-size: 0.9rem;
+    }
+</style>

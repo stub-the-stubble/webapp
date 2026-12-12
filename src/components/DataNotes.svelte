@@ -6,8 +6,10 @@
             count is unknown. Grey districts have no count.
         </p>
         <p>
-            <a class="underline" href="https://creams.iari.res.in/geokrishi/">ICAR-IARI</a> supplied
-            the 2026 paddy counts. Earlier reports use
+            <a class="underline" href="https://creams.iari.res.in/?page_id=1123"
+                >ICAR-IARI paddy reports</a
+            >
+            ran from 15 September to 30 November 2026. Earlier reports use
             <a class="underline" href="https://bhuvan-app1.nrsc.gov.in/moef/">NRSC</a>, which counts
             fires differently. Both can count the same fire more than once.
         </p>
