@@ -151,6 +151,12 @@
                             Fire counts
                         </svelte:element>
                         <FireCountChart data={historical_data?.total.dates} />
+                        <p class="mt-3 text-xs text-dark-grey">
+                            Sources: ICAR-IARI for the 2026 paddy season; NRSC for older history.
+                            These are satellite detections, not unique fires or burned area. Methods
+                            differ; do not splice the series for year-to-year comparisons.
+                            <a class="underline" href="#data-notes">Source and boundary notes</a>.
+                        </p>
                     </div>
                 </IntersectionObserver>
             </div>

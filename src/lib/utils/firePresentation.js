@@ -4,6 +4,12 @@ const escapeHtml = (value) =>
         (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]),
     );
 
+export function fireMarkerLabel(location) {
+    return `Fire observation: ${location.district ?? 'unassigned district'}, ${
+        location.observation_date ?? 'date unavailable'
+    }. Open details.`;
+}
+
 export function firePopupHtml(location) {
     // IARI preserves the publisher's clock value. Its timezone is not confirmed,
     // so keep it separate from the observation date and never label it UTC/IST.

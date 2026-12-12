@@ -1,4 +1,5 @@
 const topics = {
+    'stubbing-the-stubble-in-north-india': 'Collective action',
     'citizen-led-air-quality-measurement-strategy-can-help-north-india-breathe-better':
         'Air quality',
     'collaborative-solution-north-indias-stubble-burning': 'Collective action',

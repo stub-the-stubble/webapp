@@ -1,12 +1,21 @@
 <script>
     import { slide } from 'svelte/transition';
     import { DatePicker } from '$components';
-    import { isMenuMinimised } from '../stores.js';
+    import { isMenuMinimised, startDate, endDate, isRangeMode, datePreset } from '../stores.js';
+    import { sharedDateUrl } from '$lib/utils/sharedDates.js';
     import { page } from '$app/stores';
     import logo from '$lib/assets/logo/stub_the_stubble_icon.svg';
     $: isDashboard = ['/', '/punjab', '/haryana'].includes(
         $page.url.pathname.replace(/\/$/, '') || '/',
     );
+    $: selectionQuery =
+        $datePreset !== 'latest' && $startDate != null
+            ? sharedDateUrl(
+                  'https://stubthestubble.com/',
+                  new Date($startDate),
+                  $isRangeMode ? new Date($endDate) : null,
+              ).slice(1)
+            : '';
 
     let primaryNavItems = [
         {
@@ -66,7 +75,7 @@
                         <ul class="flex">
                             {#each primaryNavItems as item}
                                 <li class="flex-none mr-4 last:mr-0">
-                                    <a href={item.url} class="hover:text-brown">
+                                    <a href={item.url + selectionQuery} class="hover:text-brown">
                                         {item.text}
                                     </a>
                                 </li>
