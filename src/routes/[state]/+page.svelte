@@ -21,7 +21,7 @@
 
 <div class="dashboard-width">
     {#key state}<SatelliteOverview {state} />{/key}
-    <DatePicker />
+    <DatePicker stateCode={states[state].code} />
     <div class="mb-12">
         <StateSummary {state} />
     </div>

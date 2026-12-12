@@ -1,6 +1,7 @@
 <script>
     import { onMount } from 'svelte';
     import { readSharedDates, sharedDateUrl } from '$lib/utils/sharedDates.js';
+    import { calendarDates } from '$lib/utils/calendarDates.js';
     import { getMonitoringSeason } from '$lib/utils/season.js';
     import { CalendarIcon, ChevronDown } from 'lucide-svelte';
     import {
@@ -13,11 +14,11 @@
         calendarDay,
         datePreset,
     } from '../stores.js';
-    import { timeFormat } from 'd3-time-format';
-    import { parseISO, getTime } from 'date-fns';
-    import { cn } from '$lib/utils';
+    import { parseISO, getTime, format } from 'date-fns';
     import {
-        latestReportedDate,
+        reportDates,
+        reportPresets,
+        reportRangeLabel,
         dashboardPresetRange,
         defaultDashboardPreset,
     } from '$lib/utils/dashboardSummary.js';
@@ -28,28 +29,30 @@
     import * as Popover from './external/popover';
     import * as DropdownMenu from './external/dropdown-menu';
 
+    export let stateCode = null;
     let showCustomRangePicker = false;
+    let calendarOpen = false;
+    function openCalendar() {
+        requestAnimationFrame(() => {
+            calendarOpen = true;
+        });
+    }
     let preset = $datePreset;
     $: $datePreset = preset;
-    $: latest = latestReportedDate($fires_data);
-    const formatter = timeFormat('%d %b %Y');
+    $: days = reportDates($fires_data, stateCode, $calendarDay);
+    $: latest = days.at(-1);
+    $: previous = days.at(-2);
     $: todayDate = parseISO($calendarDay);
-    $: maxCalendarDate = new CalendarDate(...$calendarDay.split('-').map(Number));
+    $: presets = reportPresets(days, todayDate);
+    $: maxCalendarDate = new CalendarDate(...(latest ?? $calendarDay).split('-').map(Number));
+    $: available = new Set(days);
+    $: isDateDisabled = (date) => !available.has(date.toString());
 
     let sd = $startDate == null ? null : new Date($startDate),
         ed = $isRangeMode ? new Date($endDate) : null,
         dateString;
 
     $: season = getMonitoringSeason(todayDate);
-    const presets = {
-        latest: 'Latest report',
-        today: 'Today',
-        yesterday: 'Yesterday',
-        month: 'This month',
-        all_time: 'All time',
-        thirty_days: 'Last 30 days',
-        custom: 'Custom',
-    };
 
     //These values use CalendarDate from @internationalized/date library
     const calendar = (date) =>
@@ -76,7 +79,7 @@
                 sd = shared.start;
                 ed = shared.end;
             }
-            updateSelection(preset, latest, todayDate);
+            updateSelection(preset, latest, todayDate, previous);
             lastWrittenSelection = `${sd?.getTime()}/${ed?.getTime()}/${preset === 'season'}`;
             urlReady = true;
         };
@@ -109,12 +112,19 @@
             preset = defaultDashboardPreset(todayDate);
         }
     }
-    $: updateSelection(preset, latest, todayDate, value, singleValue);
+    $: updateSelection(preset, latest, todayDate, previous, value, singleValue);
+
+    $: expected = sd && ed ? calendarDates(sd, ed) : [];
+    $: complete =
+        expected.length > 1 &&
+        (stateCode || ($fires_data?.PB_historical && $fires_data?.HR_historical)) &&
+        expected.every((day) => available.has(day));
 
     function updateSelection(
         selected,
         latestDate,
         currentDay,
+        previousDate,
         rangeValue = value,
         single = singleValue,
     ) {
@@ -131,7 +141,12 @@
             updateDateString();
             return;
         }
-        const range = dashboardPresetRange(selected || 'today', latestDate, currentDay);
+        const range = dashboardPresetRange(
+            selected || 'latest',
+            latestDate,
+            currentDay,
+            previousDate,
+        );
         sd = range.start;
         ed = range.end;
         showCustomRangePicker = false;
@@ -148,17 +163,14 @@
             $isRangeMode = false;
             return;
         }
-        const sdString = formatter(sd);
+        dateString = reportRangeLabel(sd, ed);
 
         if (sd && ed) {
-            const edString = formatter(ed);
-            dateString = sdString + ' – ' + edString + ' ';
             $startDate = getTime(sd);
             $endDate = getTime(ed);
             $highlightedDate = getTime(ed);
             $isRangeMode = true;
         } else {
-            dateString = sdString + ' ';
             $startDate = getTime(sd);
             $highlightedDate = getTime(sd);
             $isRangeMode = false;
@@ -173,14 +185,43 @@
         <h2 class="report-heading">
             {preset === 'season' ? season.crop + ' season' : 'Crop fire reports'}
         </h2>
-        <p class="report-period">
-            {#if preset === 'season'}
-                {timeFormat('%d %b')(season.start)} – {timeFormat('%d %b %Y')(season.through)}
-            {:else}
-                {dateString}
-                {#if sd && preset !== 'custom'} · {presets[preset]}{/if}
-            {/if}
-        </p>
+        <div class="report-period">
+            {#if showCustomRangePicker}
+                <div class="flex flex-wrap">
+                    <Popover.Root bind:open={calendarOpen} openFocus>
+                        <Popover.Trigger asChild let:builder>
+                            <Button
+                                variant="ghost"
+                                class="h-auto px-0 py-1 text-sm underline"
+                                builders={[builder]}
+                                disabled={!latest}
+                            >
+                                <CalendarIcon class="mr-2 h-4 w-4" />
+                                {dateString}
+                            </Button>
+                        </Popover.Trigger>
+                        <Popover.Content class="w-auto p-0" align="start">
+                            <RangeCalendar
+                                bind:value
+                                bind:startValue={singleValue}
+                                initialFocus
+                                numberOfMonths={1}
+                                placeholder={sd && available.has(format(sd, 'yyyy-MM-dd'))
+                                    ? calendar(sd)
+                                    : maxCalendarDate}
+                                {isDateDisabled}
+                                minValue={new CalendarDate(2021, 9, 3)}
+                                maxValue={maxCalendarDate}
+                                pagedNavigation
+                            />
+                        </Popover.Content>
+                    </Popover.Root>
+                </div>
+            {:else}{dateString}{/if}
+            {#if complete}<span class="whitespace-nowrap"
+                    >{expected.length} of {expected.length} days</span
+                >{/if}
+        </div>
     </div>
     <div class="date-actions">
         {#key urlReady}
@@ -198,70 +239,25 @@
                         />
                     </Button>
                 </DropdownMenu.Trigger>
-                <DropdownMenu.Content class="w-56" align="start">
+                <DropdownMenu.Content class="w-80 max-w-[94vw]" align="end">
                     <DropdownMenu.RadioGroup bind:value={preset}>
-                        <DropdownMenu.RadioItem value="season"
-                            >{season.crop} season</DropdownMenu.RadioItem
-                        >
-                        <DropdownMenu.RadioItem value="latest">Latest report</DropdownMenu.RadioItem
-                        >
-                        <DropdownMenu.RadioItem value="today">Today</DropdownMenu.RadioItem>
-                        <DropdownMenu.RadioItem value="yesterday">Yesterday</DropdownMenu.RadioItem>
-                        <DropdownMenu.RadioItem value="month">This month</DropdownMenu.RadioItem>
-                        <DropdownMenu.RadioItem value="thirty_days"
-                            >Last 30 days</DropdownMenu.RadioItem
-                        >
+                        {#each presets as option}
+                            <DropdownMenu.RadioItem value={option.id}>
+                                {option.label}
+                                {#if option.date}<span
+                                        class="ml-auto pl-2 text-right text-xs text-dark-grey"
+                                        >{option.date}</span
+                                    >{/if}
+                            </DropdownMenu.RadioItem>
+                        {/each}
                         <DropdownMenu.RadioItem value="all_time">All time</DropdownMenu.RadioItem>
-                        <DropdownMenu.RadioItem value="custom">Custom</DropdownMenu.RadioItem>
+                        <DropdownMenu.RadioItem value="custom" on:click={openCalendar}
+                            >Custom dates</DropdownMenu.RadioItem
+                        >
                     </DropdownMenu.RadioGroup>
                 </DropdownMenu.Content>
             </DropdownMenu.Root>
         {/key}
-        {#if showCustomRangePicker}
-            <div class="flex flex-wrap">
-                <Popover.Root openFocus>
-                    <Popover.Trigger asChild let:builder>
-                        <Button
-                            variant="outline"
-                            class={cn(
-                                'max-w-[18rem] justify-start text-left font-normal',
-                                !value && 'text-muted-foreground',
-                            )}
-                            builders={[builder]}
-                        >
-                            <CalendarIcon class="mr-2 h-4 w-4" />
-                            <div class="yaya">
-                                {#if value && value.start}
-                                    {#if value.end}
-                                        {formatter(value.start.toDate(getLocalTimeZone()))} - {formatter(
-                                            value.end.toDate(getLocalTimeZone()),
-                                        )}
-                                    {:else}
-                                        {formatter(value.start.toDate(getLocalTimeZone()))}
-                                    {/if}
-                                {:else if singleValue}
-                                    {formatter(singleValue.toDate(getLocalTimeZone()))}
-                                {:else}
-                                    Choose dates
-                                {/if}
-                            </div>
-                        </Button>
-                    </Popover.Trigger>
-                    <Popover.Content class="w-auto p-0" align="start">
-                        <RangeCalendar
-                            bind:value
-                            bind:startValue={singleValue}
-                            initialFocus
-                            numberOfMonths={1}
-                            placeholder={value?.start}
-                            minValue={new CalendarDate(2021, 9, 3)}
-                            maxValue={maxCalendarDate}
-                            pagedNavigation
-                        />
-                    </Popover.Content>
-                </Popover.Root>
-            </div>
-        {/if}
     </div>
 </div>
 
@@ -283,14 +279,23 @@
         letter-spacing: -0.025em;
     }
     .report-period {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0 12px;
         font-size: 1rem;
         color: #574d43;
+    }
+    .report-period span {
+        font-size: 0.875rem;
     }
     .date-actions {
         max-width: 100%;
     }
     @media (max-width: 600px) {
         .report-period {
+            flex-direction: column;
+            align-items: flex-start;
             font-size: 0.875rem;
         }
         .report-controls {

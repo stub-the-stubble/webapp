@@ -1,83 +1,55 @@
 <script>
-    import { endDate, startDate, isRangeMode, calendarDay, datePreset } from '../stores.js';
+    import { startDate, endDate, datePreset } from '../stores.js';
     import { format, parseISO } from 'date-fns';
-    import { summaryPeriods } from '$lib/utils/dashboardSummary.js';
-    import { periodTotal } from '$lib/utils/datahelpers.js';
+    import { reportCoverage, seasonCoverage } from '$lib/utils/season.js';
+    import { reportRangeLabel } from '$lib/utils/dashboardSummary.js';
+
     export let data,
-        loading = false,
-        style = 'default';
-    $: selectedDate = $isRangeMode ? $endDate : $startDate;
-    $: seasonView = $datePreset === 'season';
-    $: periods = summaryPeriods(
-        data,
-        selectedDate,
-        seasonView || $datePreset === 'latest' ? parseISO($calendarDay) : selectedDate,
-    );
-    $: coverage = periods.at(-1)?.coverage;
-    $: minimal = style === 'minimal';
-    $: cells =
-        $isRangeMode && !seasonView && !minimal
-            ? [
-                  { label: 'Selected period', value: periodTotal(data, $startDate, $endDate) },
-                  ...periods.slice(2),
-              ]
-            : periods;
+        loading = false;
+    $: coverage = reportCoverage(data, $startDate, $endDate ?? $startDate);
+    $: season =
+        $datePreset === 'season' || $startDate == null
+            ? null
+            : seasonCoverage(data, new Date($endDate ?? $startDate));
+    $: partial = coverage.missing.length > 0;
+    $: waiting = loading && partial;
 </script>
 
-{#if seasonView && coverage && !minimal}
-    <div class="season-count">
-        <strong
-            >{coverage.value?.toLocaleString('en-IN') ??
-                (loading ? 'Loading…' : 'No report')}</strong
+<div class="report-total" role="status" aria-busy={waiting}>
+    {#if waiting}
+        Loading…
+    {:else if coverage.value == null}
+        No report
+    {:else}
+        <strong>{coverage.value.toLocaleString('en-IN')}</strong>
+        <span
+            >{coverage.value === 1 ? 'fire reported' : 'fires reported'}{partial
+                ? ' (partial)'
+                : ''}</span
         >
-        {#if coverage.value != null}
-            <span
-                >{coverage.value === 1 ? 'fire reported' : 'fires reported'}{coverage.missing.length
-                    ? ' (partial)'
-                    : ''}</span
-            >
-        {/if}
-    </div>
-{:else}
-    <dl class="metrics" class:minimal class:range={cells.length === 3} aria-busy={loading}>
-        {#each cells as cell}
-            <div>
-                <dt>{cell.label}</dt>
-                <dd>
-                    {#if cell.value !== null}
-                        {cell.value.toLocaleString('en-IN')}
-                        {#if cell.coverage?.missing.length}<small>Partial</small>{/if}
-                    {:else if loading}…{:else}<small>No report</small>{/if}
-                </dd>
-            </div>
-        {/each}
-    </dl>
+    {/if}
+</div>
+{#if !waiting && partial && coverage.reportedDays}
+    <p class="coverage">
+        Data for {coverage.reportedDays} of {coverage.expectedDays} days
+        {#if coverage.throughDate}
+            · through {format(parseISO(coverage.throughDate), 'd MMM yyyy')}{/if}
+    </p>
+    <details class="mt-1 text-sm text-dark-grey">
+        <summary class="cursor-pointer">Missing dates ({coverage.missing.length})</summary>
+        <p>{coverage.missing.join(', ')}</p>
+    </details>
 {/if}
-{#if coverage}
-    {#if !minimal}
-        <p class="coverage" role="status">
-            {#if !seasonView}{coverage.crop} · {format(coverage.start, 'd MMM')} – {format(
-                    coverage.through,
-                    'd MMM yyyy',
-                )} ·
-            {/if}
-            Data for {coverage.reportedDays} of {coverage.expectedDays}
-            {coverage.expectedDays === 1 ? 'day' : 'days'}
-            {#if coverage.missing.length && coverage.throughDate}
-                · through {format(parseISO(coverage.throughDate), 'd MMM yyyy')}
-            {/if}
-        </p>
-    {/if}
-    {#if coverage.missing.length && !loading}
-        <details class="mt-1 text-sm text-dark-grey">
-            <summary class="cursor-pointer">Missing dates ({coverage.missing.length})</summary>
-            <p>{coverage.missing.join(', ')}</p>
-        </details>
-    {/if}
+{#if !waiting && coverage.value == null && season?.value != null}
+    <p class="coverage">
+        {season.crop} · {reportRangeLabel(season.start, season.through)} · {season.value.toLocaleString(
+            'en-IN',
+        )} ({season.reportedDays} of {season.expectedDays} days)
+    </p>
 {/if}
 
 <style>
-    .season-count {
+    .report-total {
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
@@ -94,78 +66,5 @@
         font-size: 14px;
         color: #574d43;
         margin-top: 8px;
-    }
-    .metrics {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        text-align: center;
-        font-size: 14px;
-    }
-    .metrics.range {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .metrics div {
-        display: grid;
-        grid-row: span 2;
-        grid-template-rows: subgrid;
-        padding: 8px 4px;
-        border-left: 1px solid #d9cdbb;
-    }
-    .metrics div:first-child {
-        border: 0;
-    }
-    dt {
-        color: #50483f;
-        align-self: end;
-    }
-    dd {
-        font-weight: 650;
-        font-size: 20px;
-        align-self: center;
-        font-variant-numeric: tabular-nums;
-    }
-    small {
-        display: block;
-        font-size: 13px;
-        font-weight: 500;
-    }
-    @media (min-width: 1024px) {
-        .metrics.minimal {
-            height: 100%;
-        }
-        .minimal dt {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-        }
-        .minimal div {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-left: 0;
-        }
-        .minimal dd {
-            font-size: 16px;
-        }
-    }
-    @media (max-width: 980px) {
-        .metrics:not(.range) {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            row-gap: 4px;
-        }
-        .metrics:not(.range) div:nth-child(odd) {
-            border-left: 0;
-        }
-        .metrics div {
-            padding: 4px;
-        }
-        .metrics {
-            font-size: 13px;
-        }
-        .season-count span {
-            font-size: 14px;
-        }
     }
 </style>

@@ -4,11 +4,14 @@ import { isCount } from './datahelpers.js';
 
 export function seasonCoverage(data, date) {
     const season = getMonitoringSeason(date);
-    const dates = calendarDates(season.start, season.through);
+    return { ...season, ...reportCoverage(data, season.start, season.through) };
+}
+
+export function reportCoverage(data, start, end) {
+    const dates = start == null ? [] : calendarDates(start, end);
     const expectedDays = dates.length;
     const available = dates.filter((day) => isCount(data?.[day]));
     return {
-        ...season,
         value: available.length ? available.reduce((sum, day) => sum + data[day], 0) : null,
         reportedDays: available.length,
         expectedDays,

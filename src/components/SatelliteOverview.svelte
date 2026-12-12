@@ -80,9 +80,7 @@
 
 <section class="observations" aria-labelledby="hotspots-heading">
     <div class="heading">
-        <h1 id="hotspots-heading">
-            {state ? states[state].name + ' satellite hotspots' : 'Satellite hotspots'}
-        </h1>
+        <h1 id="hotspots-heading">Satellite hotspots</h1>
         <div class="feed">
             <a href="https://firms.modaps.eosdis.nasa.gov/active_fire/">NASA FIRMS</a>
             ·
@@ -98,15 +96,19 @@
     <div class="comparison" class:single={state}>
         {#each visible as item}
             {@const code = item.code}
-            {@const count = data.firms.days[day][code].length}
             <section class="reading" aria-label={item.name + ' satellite observations'}>
                 <div class="headline">
                     <h2>{item.name}</h2>
-                    <div class="count">
-                        <strong>{count.toLocaleString()}</strong>
-                        {count === 1 ? 'hotspot' : 'hotspots'}
-                    </div>
-                    <span>{format(parseISO(day), 'd MMM')}</span>
+                    <button
+                        class="map-toggle"
+                        aria-expanded={mapState === code}
+                        aria-label={(mapState === code ? 'Close ' : 'View ') +
+                            item.name +
+                            ' hotspot map'}
+                        on:click={() => toggleMap(code)}
+                        >{mapState === code ? 'Close map' : 'View map'}
+                        <span aria-hidden="true">{mapState === code ? '↑' : '→'}</span></button
+                    >
                 </div>
                 <div class="days" aria-label="Choose a day">
                     {#each days as date}
@@ -128,23 +130,13 @@
                         </button>
                     {/each}
                 </div>
-                <button
-                    class="map-toggle"
-                    aria-expanded={mapState === code}
-                    on:click={() => toggleMap(code)}
-                >
-                    {mapState === code ? 'Close map' : 'View ' + item.name + ' map'}
-                    <span aria-hidden="true">{mapState === code ? '↑' : '→'}</span>
-                </button>
             </section>
         {/each}
     </div>
     {#if mapState}
         <div class="preview" bind:this={preview}>
             <h2>
-                {mapState === 'PB' ? 'Punjab' : 'Haryana'} · {format(parseISO(day), 'd MMM yyyy')} ·
-                {points.length}
-                {points.length === 1 ? 'hotspot' : 'hotspots'}
+                {mapState === 'PB' ? 'Punjab' : 'Haryana'} · {format(parseISO(day), 'd MMM yyyy')}
             </h2>
             {#if points.length}
                 {#key mapState}<LeafletMap
@@ -159,10 +151,7 @@
     {/if}
     <details>
         <summary>Sources and downloads</summary>
-        <p>
-            NASA FIRMS counts hotspots on all land, including farms. A fire can appear more than
-            once. The time above is the latest reading for South Asia. Counts may change.
-        </p>
+        <p>The time shown is the latest reading for South Asia. Counts can change.</p>
         <p>
             NOAA-20 VIIRS · Nominal and high confidence ·
             <a href="https://stub-the-stubble.github.io/data-pipeline/v2/observations.json"
@@ -209,9 +198,7 @@
     }
     .feed,
     .intro,
-    details,
-    .headline span,
-    .count {
+    details {
         color: #54514b;
     }
     .feed,
@@ -239,36 +226,31 @@
         grid-template-columns: 1fr;
     }
     .reading {
-        padding: 20px 22px 14px;
+        padding: 14px 20px;
         background: white;
         border: 1px solid #dedad3;
         border-radius: 12px;
-        display: grid;
-        grid-template-columns: minmax(142px, 1fr) minmax(0, 2fr);
-        column-gap: 16px;
+    }
+    .headline {
+        display: flex;
+        justify-content: space-between;
         align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
     }
     h2 {
         font-weight: 600;
         font-size: 1.2rem;
         line-height: 1.25;
     }
-    .count {
-        display: flex;
-        align-items: baseline;
-        gap: 6px;
-        flex-wrap: wrap;
-        font-size: 14px;
-    }
-    strong {
-        font-size: 2.5rem;
-        color: #8d451e;
-        line-height: 1.3;
-        letter-spacing: -0.04em;
+    .days b {
+        font-size: 1rem;
+        line-height: 1.2;
         font-variant-numeric: tabular-nums;
     }
-    .headline span {
-        font-size: 13px;
+    .days button.active b {
+        font-size: 1.35rem;
+        color: #7f350f;
     }
     .days {
         display: grid;
@@ -286,7 +268,7 @@
         font-size: 12px;
         white-space: nowrap;
         color: #574d43;
-        min-height: 96px;
+        min-height: 106px;
     }
     .days button:hover,
     .days button.active {
@@ -305,20 +287,13 @@
         background: #a64b15;
     }
     .map-toggle {
-        grid-column: 1 / -1;
-        text-align: left;
         color: #804118;
         font-weight: 600;
         font-size: 14px;
-        margin-top: 12px;
-        padding-top: 10px;
-        border-top: 1px solid #eee9e2;
+        padding: 6px 0;
     }
     .map-toggle:hover {
         text-decoration: underline;
-    }
-    .map-toggle span {
-        float: right;
     }
     .feed span {
         white-space: nowrap;
@@ -350,21 +325,7 @@
     }
     @media (max-width: 1080px) {
         .reading {
-            grid-template-columns: 1fr;
-            padding: 14px;
-        }
-        .headline {
-            display: flex;
-            align-items: center;
-            gap: 4px 12px;
-            flex-wrap: wrap;
-            margin-bottom: 6px;
-        }
-        .headline h2 {
-            margin-right: auto;
-        }
-        .count strong {
-            font-size: 1.8rem;
+            padding: 12px;
         }
         .comparison {
             gap: 14px;
@@ -387,19 +348,18 @@
             font-size: 13px;
         }
         .days button {
-            min-height: 88px;
+            min-height: 92px;
             padding: 4px 0;
             gap: 2px;
         }
-        .headline span {
-            font-size: 12px;
+        .days b {
+            font-size: 14px;
         }
-        .map-toggle {
-            margin-top: 7px;
-            padding-top: 8px;
+        .days button.active b {
+            font-size: 18px;
         }
         .reading {
-            padding: 10px 14px;
+            padding: 8px 14px 12px;
         }
         .headline h2 {
             font-size: 17px;
@@ -417,9 +377,6 @@
         }
         .headline {
             gap: 4px 8px;
-        }
-        .headline span {
-            font-size: 11px;
         }
     }
 </style>
