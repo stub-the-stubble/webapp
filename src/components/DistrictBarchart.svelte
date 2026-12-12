@@ -125,10 +125,10 @@
     {:else}
         <text class="fill-dark-grey stroke-none text-4xl sm:text-2xl" text-anchor="start" y="2ex">
             {complete && total_count === 0
-                ? 'No fires for the duration selected.'
+                ? '0 fires reported'
                 : complete && total_count > 0
-                ? 'No district assignments available for these fires.'
-                : 'District totals unavailable for the selected dates.'}
+                ? 'Districts unknown'
+                : 'No district totals'}
         </text>
     {/if}
 </svg>

@@ -6,10 +6,10 @@
     );
 </script>
 
-<footer class="mb-8 container">
-    {#if isDashboard}<div class="w-full xl:w-5/6 mx-auto"><DataNotes /></div>{/if}
+<footer class="dashboard-width py-6">
+    {#if isDashboard}<DataNotes />{/if}
     <p class="text-sm xs:text-base px-6 text-left xs:text-center text-grey">
-        Stub the Stubble is a public interest project by <a
+        A project by <a
             class="underline underline-offset-4 hover:text-brown"
             href="https://www.saroja.earth"
             rel="external"

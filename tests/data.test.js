@@ -147,10 +147,7 @@ test('unassigned metadata reconciles totals and retains unknown older coverage',
 
 import { firePopupHtml } from '../src/lib/utils/firePresentation.js';
 test('map popup handles absent times and escapes district text', () => {
-    assert.equal(
-        firePopupHtml({ district: null }),
-        'District: Unassigned (source state retained)<br>Time: unavailable',
-    );
+    assert.equal(firePopupHtml({ district: null }), 'District: Unknown<br>Time: unavailable');
     assert.equal(
         firePopupHtml({ district: 'A', acqtime: '1200' }),
         'District: A<br>Time: unavailable',
