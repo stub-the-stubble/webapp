@@ -84,3 +84,37 @@
         width: auto;
     }
 }
+
+.dashboard-width {
+    width: min(1200px, calc(100% - 64px));
+    margin-inline: auto;
+}
+.state-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px 24px;
+}
+.state-grid .state-column {
+    display: contents;
+}
+.state-grid .report-box {
+    grid-row: 1;
+}
+.state-grid .analysis {
+    min-width: 0;
+}
+@media (max-width: 740px) {
+    .dashboard-width {
+        width: calc(100% - 32px);
+    }
+    .state-grid {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 16px;
+    }
+    .state-grid .report-box {
+        grid-row: auto;
+    }
+    .state-grid .analysis {
+        order: 2;
+    }
+}

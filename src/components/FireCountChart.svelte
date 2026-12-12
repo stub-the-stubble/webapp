@@ -10,6 +10,7 @@
     import { area, curveStep } from 'd3-shape';
     import { highlightedDate, endDate, startDate, isRangeMode, hoverOut } from '../stores.js';
     import { get_filtered_data } from '$lib/utils';
+    import { periodTotal } from '$lib/utils/datahelpers.js';
     import { differenceInDays } from 'date-fns';
 
     export let data,
@@ -250,14 +251,26 @@
 </script>
 
 <div bind:clientWidth={chartWidth}>
-    <div class="mb-3 min-h-[48px]">
-        <h4 class="text-xs text-grey">
-            {$highlightedDate ? timeFormat('%d %B %Y')($highlightedDate) : 'Select a date'}
-        </h4>
-        <h5 class="text-xl text-red font-semibold">
-            {highlightedCount ?? '—'}
-        </h5>
-    </div>
+    {#if $isRangeMode && $hoverOut}
+        <div class="mb-3 min-h-[48px]">
+            <p class="text-sm text-dark-grey">
+                {timeFormat('%d %b')($startDate)} – {timeFormat('%d %b %Y')($endDate)}
+            </p>
+            <p class="text-xl text-brown font-semibold">
+                {periodTotal(data, $startDate, $endDate)?.toLocaleString() ??
+                    (data_filtered.length ? 'Partial coverage' : 'No report')}
+            </p>
+        </div>
+    {:else}
+        <div class="mb-3 min-h-[48px]">
+            <h4 class="text-xs text-grey">
+                {$highlightedDate ? timeFormat('%d %B %Y')($highlightedDate) : 'Select a date'}
+            </h4>
+            <h5 class="text-xl text-red font-semibold">
+                {highlightedCount ?? 'No report'}
+            </h5>
+        </div>
+    {/if}
     <svg
         class="w-full h-auto fill-black"
         viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}

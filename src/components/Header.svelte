@@ -1,7 +1,7 @@
 <script>
-    import { slide } from 'svelte/transition';
-    import { DatePicker } from '$components';
-    import { isMenuMinimised, startDate, endDate, isRangeMode, datePreset } from '../stores.js';
+    import { startDate, endDate, isRangeMode, datePreset, calendarDay } from '../stores.js';
+    import { parseISO } from 'date-fns';
+    import { defaultDashboardPreset } from '$lib/utils/dashboardSummary.js';
     import { sharedDateUrl } from '$lib/utils/sharedDates.js';
     import { page } from '$app/stores';
     import logo from '$lib/assets/logo/stub_the_stubble_icon.svg';
@@ -9,7 +9,8 @@
         $page.url.pathname.replace(/\/$/, '') || '/',
     );
     $: selectionQuery =
-        $datePreset !== 'latest' && $startDate != null
+        ($datePreset !== 'season' || defaultDashboardPreset(parseISO($calendarDay)) !== 'season') &&
+        $startDate != null
             ? sharedDateUrl(
                   'https://stubthestubble.com/',
                   new Date($startDate),
@@ -19,7 +20,7 @@
 
     let primaryNavItems = [
         {
-            text: 'Home (All Data)',
+            text: 'Dashboard',
             url: '/',
         },
         {
@@ -63,50 +64,68 @@
         </nav>
     </header>
 {:else}
-    <div class="container pt-4 sticky top-0 bg-lightest-grey/90 z-50 backdrop-blur">
-        <div class="w-full xl:w-5/6 mx-auto">
-            {#if !$isMenuMinimised || !isDashboard}
-                <nav
-                    aria-label="Main navigation"
-                    class="flex flex-wrap justify-between gap-x-4 gap-y-2 pb-2 border-b border-light-grey"
-                    transition:slide
-                >
-                    {#if primaryNavItems.length}
-                        <ul class="flex">
-                            {#each primaryNavItems as item}
-                                <li class="flex-none mr-4 last:mr-0">
-                                    <a href={item.url + selectionQuery} class="hover:text-brown">
-                                        {item.text}
-                                    </a>
-                                </li>
-                            {/each}
-                        </ul>
-                    {/if}
-                    {#if secondaryNavItems.length}
-                        <ul class="flex">
-                            {#each secondaryNavItems as item}
-                                <li class="flex-none mr-4 last:mr-0">
-                                    <a
-                                        href={item.url}
-                                        class="hover:text-brown"
-                                        aria-current={$page.url.pathname === item.url
-                                            ? 'page'
-                                            : undefined}
-                                    >
-                                        {item.text}
-                                    </a>
-                                </li>
-                            {/each}
-                        </ul>
-                    {/if}
-                </nav>
-            {/if}
-            {#if isDashboard}<DatePicker />{/if}
-        </div>
-    </div>
+    <header class="dashboard-header">
+        <nav aria-label="Main navigation" class="dashboard-width">
+            <a href="/" class="publication-brand"
+                ><img src={logo} alt="" width="12" height="36" />Stub the Stubble</a
+            >
+            <div class="links">
+                {#each [...primaryNavItems, ...secondaryNavItems] as item}
+                    <a
+                        href={item.url + (primaryNavItems.includes(item) ? selectionQuery : '')}
+                        aria-current={($page.url.pathname.replace(/\/$/, '') || '/') === item.url
+                            ? 'page'
+                            : undefined}>{item.text}</a
+                    >
+                {/each}
+            </div>
+        </nav>
+    </header>
 {/if}
 
 <style>
+    .dashboard-header {
+        background: white;
+        border-bottom: 1px solid #dedad3;
+    }
+    .dashboard-header nav,
+    .links {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px 24px;
+    }
+    .dashboard-header nav {
+        padding-block: 15px;
+    }
+    .links {
+        font-size: 15px;
+        font-weight: 500;
+    }
+    .links a:hover,
+    .links a[aria-current] {
+        color: #864719;
+        text-decoration: underline;
+        text-underline-offset: 5px;
+    }
+    @media (max-width: 780px) {
+        .links {
+            width: 100%;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .dashboard-header nav {
+            padding-block: 12px;
+        }
+    }
+    @media (max-width: 375px) {
+        .links {
+            font-size: 13px;
+            gap: 6px;
+        }
+    }
+
     .publication-header {
         background: #fff;
         border-bottom: 1px solid #e0e5e2;

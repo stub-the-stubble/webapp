@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { validPayload } from '../src/lib/utils/loadFireData.js';
+import { fetchObservations, validObservations } from '../src/lib/utils/observations.js';
 import { getMonitoringSeason } from '../src/lib/utils/season.js';
 import { latestReportedDate } from '../src/lib/utils/dashboardSummary.js';
 import { format, parseISO, subDays } from 'date-fns';
@@ -72,10 +73,20 @@ async function main() {
             locations[`${state}/${date}`] = daily;
         }),
     );
-    const output = { generatedAt: new Date().toISOString(), data, locations };
     const destination = new URL('../src/lib/data/dashboardSnapshot.json', import.meta.url);
     const previous = JSON.parse(await fs.readFile(destination, 'utf8').catch(() => '{}'));
+    const observations = await fetchObservations(fetch, AbortSignal.timeout(20000)).catch(
+        (error) => {
+            if (!validObservations(previous.observations)) throw error;
+            console.warn('Using the last dated satellite observations.');
+            return previous.observations;
+        },
+    );
+    if (previous.observations?.firms.through > observations.firms.through)
+        throw Error('Refusing to replace satellite observations with older data');
+    const output = { generatedAt: new Date().toISOString(), data, locations, observations };
     if (
+        isDeepStrictEqual(previous.observations, observations) &&
         isDeepStrictEqual(previous.data, data) &&
         isDeepStrictEqual(previous.locations, locations)
     ) {
