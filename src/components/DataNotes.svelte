@@ -1,4 +1,4 @@
-<details class="text-sm text-grey border-t border-light-grey pt-4 mb-6">
+<details id="data-notes" class="text-sm text-dark-grey border-t border-light-grey pt-4 mb-6">
     <summary class="cursor-pointer w-fit hover:text-brown">Data notes</summary>
     <div class="mt-3 max-w-prose space-y-3 leading-relaxed">
         <p>
@@ -24,7 +24,9 @@
                 class="underline"
                 href="https://yashveeeeeeer.github.io/india-geodata/">LGD blocks</a
             > using the district's published block membership. Counts retain the source's district assignments,
-            which may differ from the outlines. Historical records may use older boundaries.
+            which may differ from the outlines. Historical records may use older boundaries. The boundary
+            reference dates have not been verified; outlines do not establish the administrative boundaries
+            in force on a historical observation date.
         </p>
         <p>
             Satellite imagery is a landscape reference, not imagery captured on the selected fire

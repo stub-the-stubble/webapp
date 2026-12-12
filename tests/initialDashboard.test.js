@@ -54,6 +54,23 @@ test('cached date validation still rejects an impossible date in any district', 
     assert.equal(validPayload(history, true), false);
 });
 
+test('a state page downloads only its requested history', async () => {
+    const urls = [];
+    const result = await loadFireData(
+        async (url) => {
+            urls.push(url);
+            return Response.json(snapshot.data.HR_historical);
+        },
+        undefined,
+        undefined,
+        { includeToday: false, states: ['HR'] },
+    );
+    assert.equal(urls.length, 1);
+    assert.match(urls[0], /\/HR\/historical_data.json$/);
+    assert.ok(result.HR_historical);
+    assert.equal(result.PB_historical, undefined);
+});
+
 test('map framing bounds contain every coordinate in the full state boundaries', () => {
     const extents = JSON.parse(
         fs.readFileSync(new URL('../src/lib/data/stateExtents.json', import.meta.url)),

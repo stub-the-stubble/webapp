@@ -18,6 +18,19 @@
 .editorial a:hover {
     color: var(--accent);
 }
+.featured-story,
+.story-row {
+    position: relative;
+}
+.story-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+.story-link:focus-visible::after {
+    outline: 3px solid #234b40;
+    outline-offset: 4px;
+}
 .editorial a:focus-visible,
 .editorial select:focus-visible {
     outline: 2px solid var(--accent);

@@ -151,6 +151,9 @@
             >
         </select>
     </div>
+    <p class="text-xs text-dark-grey mb-3">
+        Map period is chosen separately from the dashboard dates shared in the URL.
+    </p>
     {#if period === 'season' && !season.active}
         <p class="text-sm text-grey mb-3">
             Reporting ended {format(season.end, 'd MMM yyyy')}. Showing this season's available fire

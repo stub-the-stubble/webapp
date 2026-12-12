@@ -5,6 +5,10 @@
 </script>
 
 <svelte:head>
+    <meta
+        name="description"
+        content="Explore reported stubble-burning observations, season totals and data coverage for Punjab and Haryana."
+    />
     <title>
         {site.name}
     </title>

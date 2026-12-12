@@ -7,9 +7,9 @@ const articles = JSON.parse(
 );
 
 test('recovered articles retain their identities and contain no executable archive markup', () => {
-    assert.equal(articles.filter((a) => a.category === 'insights').length, 3);
+    assert.equal(articles.filter((a) => a.category === 'insights').length, 4);
     assert.equal(articles.filter((a) => a.category === 'resources').length, 1);
-    assert.equal(new Set(articles.map((a) => a.slug)).size, 4);
+    assert.equal(new Set(articles.map((a) => a.slug)).size, 5);
     for (const article of articles) {
         assert.ok(article.author && /^202[34]-\d{2}-\d{2}$/.test(article.published));
         assert.doesNotMatch(
@@ -36,4 +36,13 @@ test('an incomplete archived PDF is not offered as a working download', () => {
             ),
         ),
     );
+});
+
+test('the Five-Canvas article retains its original date, source byline and complete conclusion', () => {
+    const article = articles.find((a) => a.slug === 'stubbing-the-stubble-in-north-india');
+    assert.equal(article.published, '2024-10-02');
+    assert.equal(article.author, 'Saroja Earth');
+    assert.match(article.body, /First, academia/);
+    assert.match(article.body, /Roshan Shankar is Founder and CEO/);
+    assert.match(article.archiveUrl, /20241214060948/);
 });

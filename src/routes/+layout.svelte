@@ -8,18 +8,34 @@
     import '../app.css';
 
     let mounted = false;
-    let refresher;
+    let refreshers = {};
     $: isDashboard = ['/', '/punjab', '/haryana'].includes(
         $page.url.pathname.replace(/\/$/, '') || '/',
     );
-    $: if (mounted && isDashboard) refresher?.refresh();
+    $: visibleStates =
+        $page.params.state === 'punjab'
+            ? ['PB']
+            : $page.params.state === 'haryana'
+            ? ['HR']
+            : ['PB', 'HR'];
+    function refreshStates(states, force = false) {
+        states.forEach((state) => refreshers[state]?.refresh(force));
+    }
+    $: if (mounted && isDashboard) refreshStates(visibleStates);
     onMount(() => {
-        refresher = createHistoryRefresh(window.fetch.bind(window), (data) => {
-            $fires_data = mergeHistoryUpdate($fires_data, data);
-        });
+        for (const state of ['PB', 'HR']) {
+            refreshers[state] = createHistoryRefresh(
+                window.fetch.bind(window),
+                (data) => {
+                    $fires_data = mergeHistoryUpdate($fires_data, data);
+                },
+                { states: [state] },
+            );
+        }
         const tick = (force = false) => {
             $calendarDay = getDateISO();
-            if (isDashboard && document.visibilityState === 'visible') refresher.refresh(force);
+            if (isDashboard && document.visibilityState === 'visible')
+                refreshStates(visibleStates, force);
         };
         const online = () => tick(true);
         const visible = () => tick();
@@ -31,7 +47,7 @@
             clearInterval(timer);
             window.removeEventListener('online', online);
             document.removeEventListener('visibilitychange', visible);
-            refresher.stop();
+            Object.values(refreshers).forEach((refresher) => refresher.stop());
         };
     });
 </script>

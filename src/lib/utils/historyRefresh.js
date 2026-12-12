@@ -3,13 +3,15 @@ import { loadFireData } from './loadFireData.js';
 export function mergeHistoryUpdate(previous, update) {
     const next = {
         ...previous,
-        errors: update.errors,
+        errors: { ...previous.errors },
         pending: { ...previous.pending },
         revisions: { ...previous.revisions },
     };
     for (const state of ['PB', 'HR']) {
         const key = `${state}_historical`;
         if (Object.hasOwn(update, key)) {
+            if (update.errors?.[key]) next.errors[key] = update.errors[key];
+            else delete next.errors[key];
             next.pending[key] = false;
             if (update[key]) {
                 if (previous[key] !== update[key])
@@ -26,7 +28,7 @@ export function mergeHistoryUpdate(previous, update) {
 export function createHistoryRefresh(
     fetcher,
     onUpdate,
-    { now = Date.now, intervalMs = 300000 } = {},
+    { now = Date.now, intervalMs = 300000, states = ['PB', 'HR'] } = {},
 ) {
     let pending,
         controller,
@@ -41,6 +43,7 @@ export function createHistoryRefresh(
             controller = new AbortController();
             pending = loadFireData(fetcher, controller.signal, onUpdate, {
                 includeToday: false,
+                states,
             }).finally(() => {
                 pending = undefined;
             });
