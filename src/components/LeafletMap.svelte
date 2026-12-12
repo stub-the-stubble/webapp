@@ -1,6 +1,6 @@
 <script>
     import { onMount } from 'svelte';
-    import { firePopupHtml } from '$lib/utils/firePresentation.js';
+    import { firePopupHtml, fireMarkerLabel } from '$lib/utils/firePresentation.js';
     import { renderMarkerBatches } from '$lib/utils/markerBatches.js';
     import 'leaflet/dist/leaflet.css';
     import 'leaflet.markercluster/dist/MarkerCluster.css';
@@ -26,6 +26,7 @@
         L,
         icon,
         ready = false,
+        imageryLoading = true,
         tileError = false,
         initError = false,
         stateView = true,
@@ -85,6 +86,8 @@
                 imagery.on('tileerror', () => {
                     tileError = true;
                 });
+                imagery.on('loading', () => (imageryLoading = true));
+                imagery.on('load', () => (imageryLoading = false));
                 labels.on('tileerror', () => {
                     tileError = true;
                 });
@@ -140,7 +143,19 @@
         const current = new AbortController();
         renderRequest = current;
         if (markers) map.removeLayer(markers);
-        const group = new MarkerClusterGroup({ showCoverageOnHover: false, animate: false });
+        const group = new MarkerClusterGroup({
+            showCoverageOnHover: false,
+            animate: false,
+            iconCreateFunction: (cluster) => {
+                const count = cluster.getChildCount();
+                const size = count < 10 ? 'small' : count < 100 ? 'medium' : 'large';
+                return L.divIcon({
+                    html: `<div><span aria-hidden="true">${count}</span><span class="sr-only">${count} fire observations. Zoom in to explore.</span></div>`,
+                    className: `marker-cluster marker-cluster-${size}`,
+                    iconSize: L.point(40, 40),
+                });
+            },
+        });
         markers = group;
         map.addLayer(group);
         renderedCount = 0;
@@ -148,7 +163,11 @@
         await renderMarkerBatches(points, {
             signal: current.signal,
             makeMarker: (point) =>
-                L.marker([point.lat, point.lon], { icon }).bindPopup(() => firePopupHtml(point)),
+                L.marker([point.lat, point.lon], {
+                    icon,
+                    alt: fireMarkerLabel(point),
+                    title: fireMarkerLabel(point),
+                }).bindPopup(() => firePopupHtml(point)),
             addLayers: (batch) => group.addLayers(batch),
             onProgress: (count) => {
                 renderedCount = count;
@@ -164,6 +183,14 @@
         Some satellite tiles could not load.
     </p>{/if}
 <div class="relative" aria-busy={rendering}>
+    {#if ready && imageryLoading}
+        <p
+            role="status"
+            class="absolute bottom-14 left-3 z-[1000] rounded bg-white px-2 py-1 text-xs shadow"
+        >
+            Loading satellite background…
+        </p>
+    {/if}
     {#if rendering}
         <p
             role="status"

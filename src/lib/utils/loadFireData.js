@@ -83,7 +83,12 @@ export function validPayload(data, historical) {
     );
 }
 
-export async function loadFireData(fetcher, signal, onUpdate, { includeToday = true } = {}) {
+export async function loadFireData(
+    fetcher,
+    signal,
+    onUpdate,
+    { includeToday = true, states = ['PB', 'HR'] } = {},
+) {
     // Fetch each state/history independently: a missing current-day file must not
     // hide historical charts or the other state's available observations.
     const date = getDateISO();
@@ -94,6 +99,7 @@ export async function loadFireData(fetcher, signal, onUpdate, { includeToday = t
             ? ['PB_today', 'PB_historical', 'HR_today', 'HR_historical']
             : ['PB_historical', 'HR_historical']
         )
+            .filter((key) => states.includes(key.split('_')[0]))
             .map(async (key) => {
                 const [state, kind] = key.split('_');
                 const historical = kind === 'historical';

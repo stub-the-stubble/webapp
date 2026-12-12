@@ -34,9 +34,10 @@
         </header>
         <nav class="collection-tabs" aria-label="Knowledge centre">
             <a href="/insights/" aria-current={category === 'insights' ? 'page' : undefined}
-                >Insights <span>03</span></a
+                >Insights <span>{articles.filter((a) => a.category === 'insights').length}</span></a
             ><a href="/resources/" aria-current={category === 'resources' ? 'page' : undefined}
-                >Resources <span>01</span></a
+                >Resources <span>{articles.filter((a) => a.category === 'resources').length}</span
+                ></a
             >
             {#if category === 'insights'}<label class="topic-filter"
                     >Explore <select bind:value={topic} aria-label="Filter insights by topic"
@@ -44,12 +45,19 @@
                     ></label
                 >{/if}
         </nav>
-        {#if featured}<article class="featured-story">
-                <a
-                    class="feature-visual"
-                    href={'/' + featured.slug + '/'}
-                    aria-label={'Read ' + featured.title}
+        <aside class="collection-intro">
+            {#if category === 'insights'}
+                <a class="editorial-link" href="/insights/iari-paddy-comparison/"
+                    >IARI paddy-season comparison, 2020–2026</a
                 >
+            {:else}
+                <a class="editorial-link" href="/resources/biomass-evidence/"
+                    >Dated evidence: Sukhbir Agro Energy</a
+                >
+            {/if}
+        </aside>
+        {#if featured}<article class="featured-story">
+                <div class="feature-visual">
                     {#if featured.image}<img
                             src={featured.image.src}
                             alt={featured.image.alt}
@@ -66,10 +74,12 @@
                                 >People.<br />Policy.<br />Possibility.</strong
                             >
                         </div>{/if}
-                </a>
+                </div>
                 <div class="feature-copy">
                     <p class="eyebrow">{featured.topic}</p>
-                    <h2><a href={'/' + featured.slug + '/'}>{featured.title}</a></h2>
+                    <h2>
+                        <a class="story-link" href={'/' + featured.slug + '/'}>{featured.title}</a>
+                    </h2>
                     <p class="feature-excerpt">{featured.excerpt}</p>
                     <div class="story-byline">
                         <strong>{featured.author}</strong><span
@@ -77,9 +87,9 @@
                             min read</span
                         >
                     </div>
-                    <a class="editorial-link" href={'/' + featured.slug + '/'}
+                    <span class="editorial-link" aria-hidden="true"
                         >Read {category === 'insights' ? 'the story' : 'the resource'}
-                        <span aria-hidden="true">→</span></a
+                        <span aria-hidden="true">→</span></span
                     >
                 </div>
             </article>{/if}
@@ -95,17 +105,17 @@
                             >
                         </div>
                         <div>
-                            <h3><a href={'/' + article.slug + '/'}>{article.title}</a></h3>
+                            <h3>
+                                <a class="story-link" href={'/' + article.slug + '/'}
+                                    >{article.title}</a
+                                >
+                            </h3>
                             <p>{article.excerpt}</p>
                             <span class="row-author"
                                 >{article.author} · {article.minutes} min read</span
                             >
                         </div>
-                        <a
-                            class="row-arrow"
-                            href={'/' + article.slug + '/'}
-                            aria-label={'Read ' + article.title}>↗</a
-                        >
+                        <span class="row-arrow" aria-hidden="true">↗</span>
                     </article>{/each}
             </section>{/if}
         <aside class="editorial-cta">

@@ -1,4 +1,6 @@
 <script>
+    import { onMount } from 'svelte';
+    import { readSharedDates, sharedDateUrl } from '$lib/utils/sharedDates.js';
     import { fade, slide } from 'svelte/transition';
     import { CalendarIcon, ChevronDown } from 'lucide-svelte';
     import CrossIcon from '$lib/assets/icons/cross.svg?raw';
@@ -58,6 +60,39 @@
     };
 
     let singleValue = preset === 'custom' && !ed ? calendar(sd) : undefined;
+
+    let urlReady = false;
+    let lastWrittenSelection;
+    onMount(() => {
+        const restore = () => {
+            urlReady = false;
+            const shared = readSharedDates(window.location.search, $calendarDay);
+            value = shared?.end ? { start: calendar(shared.start), end: calendar(shared.end) } : {};
+            singleValue = shared && !shared.end ? calendar(shared.start) : undefined;
+            preset = shared ? 'custom' : 'latest';
+            if (shared) {
+                sd = shared.start;
+                ed = shared.end;
+            }
+            updateSelection(preset, latest, todayDate);
+            lastWrittenSelection = `${sd?.getTime()}/${ed?.getTime()}`;
+            urlReady = true;
+        };
+        restore();
+        urlReady = true;
+        window.addEventListener('popstate', restore);
+        return () => window.removeEventListener('popstate', restore);
+    });
+    function persistDates() {
+        if (!urlReady || !sd) return;
+        const selectionKey = `${sd.getTime()}/${ed?.getTime()}`;
+        const nextUrl = sharedDateUrl(window.location.href, sd, ed);
+        const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+        if (selectionKey !== lastWrittenSelection) {
+            lastWrittenSelection = selectionKey;
+            if (nextUrl !== currentUrl) window.history.pushState(window.history.state, '', nextUrl);
+        }
+    }
 
     $: {
         updateSelection(preset, latest, todayDate);
@@ -121,6 +156,7 @@
             $isRangeMode = false;
             $endDate = null;
         }
+        persistDates();
     }
 </script>
 
@@ -132,7 +168,7 @@
 >
     <div class="mb-2">
         {#key dateString}
-            <div class="flex justify-between items-center md:text-lg text-grey" in:fade>
+            <div class="flex justify-between items-center md:text-lg text-dark-grey" in:fade>
                 Showing Data For
                 <Toggle
                     class="text-light-brown icon-h-5 md:icon-toggle-6 rounded-full transition duration-300 {$isMenuMinimised
@@ -152,7 +188,7 @@
                 {dateString}
             </span>
             {#if sd && preset !== 'custom'}
-                <span class="align-text-bottom md:text-lg text-grey whitespace-nowrap">
+                <span class="align-text-bottom md:text-lg text-dark-grey whitespace-nowrap">
                     ({presets[preset]})
                 </span>
             {/if}
