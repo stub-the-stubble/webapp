@@ -26,6 +26,7 @@
         L,
         icon,
         ready = false,
+        imageryLoading = true,
         tileError = false,
         initError = false,
         stateView = true,
@@ -85,6 +86,8 @@
                 imagery.on('tileerror', () => {
                     tileError = true;
                 });
+                imagery.on('loading', () => (imageryLoading = true));
+                imagery.on('load', () => (imageryLoading = false));
                 labels.on('tileerror', () => {
                     tileError = true;
                 });
@@ -180,6 +183,14 @@
         Some satellite tiles could not load.
     </p>{/if}
 <div class="relative" aria-busy={rendering}>
+    {#if ready && imageryLoading}
+        <p
+            role="status"
+            class="absolute bottom-14 left-3 z-[1000] rounded bg-white px-2 py-1 text-xs shadow"
+        >
+            Loading satellite background…
+        </p>
+    {/if}
     {#if rendering}
         <p
             role="status"
