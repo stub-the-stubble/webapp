@@ -197,35 +197,43 @@
 
     {#if !$isMenuMinimised}
         <div class="flex flex-col md:flex-row gap-2 md:gap-4" transition:slide>
-            <DropdownMenu.Root>
-                <DropdownMenu.Trigger asChild let:builder>
-                    <Button
-                        variant="outline"
-                        builders={[builder]}
-                        class="group max-w-[8rem] md:max-w-[10rem] text-sm text-dark-grey border-light-brown hover:bg-light-orange"
-                    >
-                        Change Dates
-                        <ChevronDown
-                            class="ml-1 py-0 h-5 w-5 group-data-[state=open]:rotate-180 transition-transform duration-150"
-                        />
-                    </Button>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Content class="w-56" align="start">
-                    <DropdownMenu.RadioGroup bind:value={preset}>
-                        <DropdownMenu.RadioItem value="latest"
-                            >Latest reported</DropdownMenu.RadioItem
+            {#key urlReady}
+                <DropdownMenu.Root>
+                    <DropdownMenu.Trigger asChild let:builder>
+                        <Button
+                            variant="outline"
+                            builders={[builder]}
+                            disabled={!urlReady}
+                            class="group max-w-[8rem] md:max-w-[10rem] text-sm text-dark-grey border-light-brown hover:bg-light-orange"
                         >
-                        <DropdownMenu.RadioItem value="today">Today</DropdownMenu.RadioItem>
-                        <DropdownMenu.RadioItem value="yesterday">Yesterday</DropdownMenu.RadioItem>
-                        <DropdownMenu.RadioItem value="month">This month</DropdownMenu.RadioItem>
-                        <DropdownMenu.RadioItem value="thirty_days"
-                            >Last 30 days</DropdownMenu.RadioItem
-                        >
-                        <DropdownMenu.RadioItem value="all_time">All time</DropdownMenu.RadioItem>
-                        <DropdownMenu.RadioItem value="custom">Custom</DropdownMenu.RadioItem>
-                    </DropdownMenu.RadioGroup>
-                </DropdownMenu.Content>
-            </DropdownMenu.Root>
+                            Change Dates
+                            <ChevronDown
+                                class="ml-1 py-0 h-5 w-5 group-data-[state=open]:rotate-180 transition-transform duration-150"
+                            />
+                        </Button>
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Content class="w-56" align="start">
+                        <DropdownMenu.RadioGroup bind:value={preset}>
+                            <DropdownMenu.RadioItem value="latest"
+                                >Latest reported</DropdownMenu.RadioItem
+                            >
+                            <DropdownMenu.RadioItem value="today">Today</DropdownMenu.RadioItem>
+                            <DropdownMenu.RadioItem value="yesterday"
+                                >Yesterday</DropdownMenu.RadioItem
+                            >
+                            <DropdownMenu.RadioItem value="month">This month</DropdownMenu.RadioItem
+                            >
+                            <DropdownMenu.RadioItem value="thirty_days"
+                                >Last 30 days</DropdownMenu.RadioItem
+                            >
+                            <DropdownMenu.RadioItem value="all_time"
+                                >All time</DropdownMenu.RadioItem
+                            >
+                            <DropdownMenu.RadioItem value="custom">Custom</DropdownMenu.RadioItem>
+                        </DropdownMenu.RadioGroup>
+                    </DropdownMenu.Content>
+                </DropdownMenu.Root>
+            {/key}
             {#if showCustomRangePicker}
                 <div class="flex flex-wrap" in:fade>
                     <Popover.Root openFocus>
