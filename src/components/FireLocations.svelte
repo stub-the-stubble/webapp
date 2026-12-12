@@ -91,7 +91,12 @@
         loading = !savedLocations;
         result = savedLocations;
         try {
-            const loader = selectedPeriod === 'season' ? loadSeasonLocations : loadLocations;
+            const monitoring = getMonitoringSeason(parseISO(requestedDates[0]));
+            const fullSeason =
+                requestedDates[0] === format(monitoring.start, 'yyyy-MM-dd') &&
+                requestedDates.at(-1) === format(monitoring.end, 'yyyy-MM-dd');
+            const loader =
+                selectedPeriod === 'season' || fullSeason ? loadSeasonLocations : loadLocations;
             const loaded = await loader(
                 fetch,
                 state,
@@ -152,14 +157,8 @@
         </select>
     </div>
     <p class="text-xs text-dark-grey mb-3">
-        Map period is chosen separately from the dashboard dates shared in the URL.
+        Changing this map's dates leaves the crop report above unchanged.
     </p>
-    {#if period === 'season' && !season.active}
-        <p class="text-sm text-grey mb-3">
-            Reporting ended {format(season.end, 'd MMM yyyy')}. Showing this season's available fire
-            locations.
-        </p>
-    {/if}
     <div role="status" aria-live="polite" class="text-sm text-grey mb-3 min-h-[20px]">
         {#if result?.availableDays > 0}
             <span class="font-medium text-black"
@@ -179,11 +178,8 @@
     </div>
     {#if singleDaySeason && !singleDaySeason.active}
         <p class="text-sm text-grey mb-3">
-            {format(parseISO(dates[0]), 'd MMM yyyy')} is outside the {singleDaySeason.crop.toLowerCase()}
-            reporting window ({format(singleDaySeason.start, 'd MMM yyyy')} -- {format(
-                singleDaySeason.end,
-                'd MMM yyyy',
-            )}).
+            {singleDaySeason.crop} reporting ended on {format(singleDaySeason.end, 'd MMM yyyy')}.
+            See satellite hotspots above for recent observations.
         </p>
     {/if}
     <p class="text-xs text-grey mb-3">

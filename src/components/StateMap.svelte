@@ -80,8 +80,8 @@
         </h4>
         <h5 class="text-xl text-red font-semibold">
             {complete && district_count != null && isCount(Number(district_count))
-                ? district_count
-                : '—'}
+                ? Number(district_count).toLocaleString()
+                : 'No report'}
         </h5>
     </div>
     <!-- svelte-ignore a11y-mouse-events-have-key-events -->

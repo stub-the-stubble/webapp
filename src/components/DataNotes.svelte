@@ -7,9 +7,10 @@
             never counted as zero. Grey districts have no reported count for the selection.
         </p>
         <p>
-            After a reporting season ends, fire-location maps default to that season's available
-            observations. Daily views remain available in the map menu and date picker. An
-            out-of-season date with no report does not establish that no burning occurred.
+            NASA FIRMS hotspots include all land types. The satellite view updates independently of
+            crop reports. After reporting ends, the crop totals, district maps and rankings show the
+            full reporting window. Choose Latest reported for a single day. Missing reports cannot
+            establish that no burning occurred.
         </p>
         <p>
             The 2026 paddy counts come from <a
@@ -30,8 +31,8 @@
         </p>
         <p>
             Satellite imagery is a landscape reference, not imagery captured on the selected fire
-            date. Acquisition times in popups retain the publisher's clock; its timezone is
-            unspecified.
+            date. NASA hotspot times use IST. Crop report popups retain the publisher's clock where
+            the timezone is unspecified.
         </p>
     </div>
 </details>

@@ -1,7 +1,8 @@
 <script>
     import { StateSummary } from '$components';
     import { site } from '$lib/data/site_info.js';
-    import logoIcon from '$lib/assets/logo/stub_the_stubble_icon.svg';
+    import SatelliteOverview from '$components/SatelliteOverview.svelte';
+    import DatePicker from '$components/DatePicker.svelte';
 </script>
 
 <svelte:head>
@@ -14,27 +15,11 @@
     </title>
 </svelte:head>
 
-<div class="container my-12">
-    <div class="w-full xl:w-5/6 mx-auto">
-        <div class="mb-4">
-            <div class="flex gap-2 xs:gap-4 items-end mb-4">
-                <img
-                    width="16"
-                    height="50"
-                    class="w-4 xs:w-5 sm:w-6"
-                    src={logoIcon}
-                    alt="Stub the Stubble logo"
-                />
-                <h1 class="text-4xl xs:text-5xl sm:text-6.5xl">Stub The Stubble</h1>
-            </div>
-            <h2 class="text-lg xs:text-2xl max-w-prose">
-                Stub the Stubble is a platform to understand the problems and solutions related to
-                stubble burning in India.
-            </h2>
-        </div>
-        <div class="md:grid md:grid-cols-2 md:gap-20">
-            <StateSummary state="punjab" layout="narrow" />
-            <StateSummary state="haryana" layout="narrow" />
-        </div>
+<div class="dashboard-width">
+    <SatelliteOverview />
+    <DatePicker />
+    <div class="state-grid">
+        <StateSummary state="punjab" layout="narrow" />
+        <StateSummary state="haryana" layout="narrow" />
     </div>
 </div>
